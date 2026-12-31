@@ -6,6 +6,8 @@
 // 在 Scripting 里会纵向撑满父容器（frame height 不生效），把
 // 全屏控件层撑散——进度条贴顶、时间居中、按钮压底（v1.7.8
 // 真机截图）。Slider 与 rou-video 同款，高度固定。
+// 外观：controlSize small + 纵向微缩让滑块/轨道变细；局部
+// light colorScheme 让未播放轨道在黑底上是浅灰而不是近黑。
 
 import { HStack, Slider, Text } from "scripting"
 import { formatPlayerTime } from "../../../domain/format"
@@ -32,7 +34,9 @@ export function ProgressRow({ session, compact, showNext }: {
       {formatPlayerTime(session.scrubbing ? session.scrubValue : session.current)}
     </Text>
     <Slider min={0} max={duration} step={1} value={value}
-      tint="#FF2E4D"
+      tint="#FF2E4D" controlSize="small"
+      environments={{ colorScheme: "light" }}
+      scaleEffect={{ x: 1, y: 0.85 }}
       onChanged={(next: number) => {
         session.scrubValue = next
         if (!session.scrubbing) session.scrubbing = true
