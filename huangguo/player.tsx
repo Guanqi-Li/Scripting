@@ -16,6 +16,7 @@ import {
   CenterIconButton, PlayerIconButton,
 } from "./ui/components/player/PlayerButtons"
 import { ProgressRow } from "./ui/components/player/ProgressRow"
+import { animate } from "./ui/animation"
 import { useSession } from "./ui/components/player/use-session"
 
 export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
@@ -26,6 +27,7 @@ export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
   useSession(session)
   const pipStatus = useObservable()
   const sheetPresented = useObservable(false)
+  const panelPresented = useObservable(false)
   const episode = session.currentEpisode
 
   // 全屏方向按视频本身：拉流/就绪时已从本地读好尺寸并缓存，进全屏
@@ -137,8 +139,13 @@ export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
               <Button buttonStyle="plain"
                   frame={{ maxWidth: "infinity" }}
                   action={() => {
-                    if (session.episodes.length) {
-                      session.setPanelOpen(true)
+                    if (!session.episodes.length) return
+                    session.setPanelOpen(true)
+                    // 竖屏底部 sheet 从下往上推；横屏改右侧面板
+                    // 从右往左推，底部 sheet 在横屏会占满整屏。
+                    if (orientationPortrait === false) {
+                      animate(() => panelPresented.setValue(true))
+                    } else {
                       sheetPresented.setValue(true)
                     }
                   }}
@@ -192,6 +199,33 @@ export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
             <ProgressRow session={session} showNext />
           </VStack>
         </VStack>
+      : null}
+    {orientationPortrait === false
+      ? <HStack spacing={0}
+          frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
+          <Button buttonStyle="plain"
+              frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
+              background={panelPresented.value
+                ? "rgba(0,0,0,0.35)" : "rgba(0,0,0,0)"}
+              allowsHitTesting={panelPresented.value}
+              action={() => {
+                animate(() => panelPresented.setValue(false))
+                session.setPanelOpen(false)
+                session.showControls()
+              }}>
+            <Text> </Text>
+          </Button>
+          <VStack spacing={0}
+              frame={{ width: 400, maxHeight: "infinity" }}
+              offset={{ x: panelPresented.value ? 0 : 400, y: 0 }}>
+            <EpisodeSheet session={session} side
+              onClose={() => {
+                animate(() => panelPresented.setValue(false))
+                session.setPanelOpen(false)
+                session.showControls()
+              }} />
+          </VStack>
+        </HStack>
       : null}
     </ZStack>
   }}</GeometryReader>

@@ -9,18 +9,25 @@ import type { PlayerSessionContract } from "../../../domain/player"
 import { portraitWidth } from "../../../platform/runtime"
 import { useSession } from "./use-session"
 
-export function EpisodeSheet({ session, onClose }: {
+export function EpisodeSheet({ session, onClose, side }: {
   session: PlayerSessionContract; onClose: () => void
+  // side=true：横屏右侧滑出面板（宽 400、全高），不用底部 sheet，
+  // 底部 sheet 在横屏会占满整屏。竖屏仍走 sheet 从下往上推。
+  side?: boolean
 }) {
   useSession(session)
   const notice = useObservable("")
-  const cellWidth = Math.floor((portraitWidth() - 32 - 24) / 4)
+  const cellWidth = side
+    ? Math.floor((400 - 32 - 24) / 4)
+    : Math.floor((portraitWidth() - 32 - 24) / 4)
   return <VStack alignment="leading" spacing={12}
-      frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }}
+      frame={side
+        ? { width: 400, maxHeight: "infinity", alignment: "topLeading" }
+        : { maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }}
       padding={{ top: 20, leading: 16, trailing: 16, bottom: 24 }}
       background={PAGE_BACKGROUND}
-      presentationDetents={["medium"]}
-      presentationDragIndicator="visible"
+      presentationDetents={side ? undefined : ["medium"]}
+      presentationDragIndicator={side ? undefined : "visible"}
       presentationBackground={PAGE_BACKGROUND}
       preferredColorScheme="dark">
     <HStack frame={{ maxWidth: "infinity" }}>

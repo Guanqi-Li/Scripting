@@ -1,5 +1,9 @@
 // UI only: detail page rendering. Loading, episode selection,
 // and the play flow live in app/use-detail-controller.
+// Widths use portraitWidth (min screen side), never the live
+// screen width: returning from a landscape fullscreen re-renders
+// this page while still landscape, and live-width frames would
+// stay landscape-wide after rotating back (v1.8.4 screenshot).
 
 import {
   Button, HStack, Image, LazyHStack, LazyVGrid, ProgressView,
@@ -11,7 +15,7 @@ import type {
   DetailData, EpisodeItem, ImageLoader, VideoItem,
 } from "../../domain/types"
 import { RemoteImage } from "../../images"
-import { screenWidth } from "../../platform/runtime"
+import { portraitWidth } from "../../platform/runtime"
 import { animate } from "../animation"
 import { CardGrid } from "../components/Cards"
 import { Pressable } from "../components/Pressable"
@@ -171,7 +175,7 @@ export function DetailView(props: DetailViewProps) {
               return <Pressable
                 action={() => props.onPlay(props.selectedEpisode, selected)}>
                 <HStack spacing={8} alignment="center"
-                  frame={{ width: screenWidth() - 32, height: 52, alignment: "center" }}
+                  frame={{ width: portraitWidth() - 32, height: 52, alignment: "center" }}
                   background={ACCENT}
                   clipShape={{ type: "rect", cornerRadius: 12, style: "continuous" }}
                   contentShape="rect"
@@ -234,7 +238,7 @@ export function DetailView(props: DetailViewProps) {
               return <Pressable key={id}
                 action={() => props.onPlay(id, episode)}>
                 <HStack spacing={4} alignment="center"
-                  frame={{ width: Math.floor((screenWidth() - 32 - 30) / 4),
+                  frame={{ width: Math.floor((portraitWidth() - 32 - 30) / 4),
                     height: 48, alignment: "center" }}
                   background={activeEpisode ? ACCENT : "#1A1A21"}
                   clipShape={{ type: "rect", cornerRadius: 10, style: "continuous" }}
