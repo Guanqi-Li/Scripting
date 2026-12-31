@@ -4,7 +4,7 @@ Scripting 脚本合集。每个文件夹是一个独立脚本，在 Scripting �
 
 | 脚本 | 远程源（订阅） | 一键导入 |
 | --- | --- | --- |
-| 放屁网音乐下载 | [kuwo-music](https://github.com/Guanqi-Li/Scripting/tree/main/kuwo-music) | [导入](https://scripting.fun/import_scripts?urls=%5B%22https%3A%2F%2Fgithub.com%2FGuanqi-Li%2FScripting%2Ftree%2Fmain%2Fkuwo-music%22%5D) |
+| 放屁网音乐下载 | [fangpiw-music](https://github.com/Guanqi-Li/Scripting/tree/main/fangpiw-music) | [导入](https://scripting.fun/import_scripts?urls=%5B%22https%3A%2F%2Fgithub.com%2FGuanqi-Li%2FScripting%2Ftree%2Fmain%2Ffangpiw-music%22%5D) |
 | 云听 | [yunting](https://github.com/Guanqi-Li/Scripting/tree/main/yunting) | [导入](https://scripting.fun/import_scripts?urls=%5B%22https%3A%2F%2Fgithub.com%2FGuanqi-Li%2FScripting%2Ftree%2Fmain%2Fyunting%22%5D) |
 | 黄果短剧 | [huangguo](https://github.com/Guanqi-Li/Scripting/tree/main/huangguo) | [导入](https://scripting.fun/import_scripts?urls=%5B%22https%3A%2F%2Fgithub.com%2FGuanqi-Li%2FScripting%2Ftree%2Fmain%2Fhuangguo%22%5D) |
 | 肉视频 | [rou-video](https://github.com/Guanqi-Li/Scripting/tree/main/rou-video) | [导入](https://scripting.fun/import_scripts?urls=%5B%22https%3A%2F%2Fgithub.com%2FGuanqi-Li%2FScripting%2Ftree%2Fmain%2Frou-video%22%5D) |
