@@ -8,7 +8,9 @@
 // ZStack/HStack 固定高度 32 封顶，避免它纵向撑满控件层
 // （v1.7.8 的坑是把 frame height 直接写在 GeometryReader 上）。
 
-import { GeometryReader, HStack, Rectangle, Text, ZStack } from "scripting"
+import {
+  GeometryReader, HStack, Rectangle, Text, ZStack, useObservable,
+} from "scripting"
 import { formatPlayerTime } from "../../../domain/format"
 import type { PlayerSessionContract } from "../../../domain/player"
 import { PlayerIconButton } from "./PlayerButtons"
@@ -20,14 +22,20 @@ export function ProgressRow({ session, compact, showNext }: {
   const nextEpisode = index >= 0 ? session.episodes[index + 1] : undefined
   const hasNext = !!nextEpisode && !nextEpisode.locked
   const duration = session.duration > 0 ? session.duration : 1
+  // 拖动位置放本地 observable：只靠 session.notify 重渲染时
+  // GeometryReader 里的轨道不跟着动，真机上拉动看不见位置
+  // （v1.8.5 反馈）。本地值一变本行立刻重画。
+  const localScrub = useObservable<number | null>(null)
   const value = Math.min(
-    session.scrubbing ? session.scrubValue : session.current, duration)
+    localScrub.value ?? (session.scrubbing
+      ? session.scrubValue : session.current), duration)
   const fraction = Math.max(0, Math.min(1, value / duration))
 
   const scrubTo = (x: number, width: number) => {
     if (width <= 0) return
     const ratio = Math.max(0, Math.min(1, x / width))
     session.scrubValue = ratio * duration
+    localScrub.setValue(session.scrubValue)
     session.scrubbing = true
     session.controls = true
     session.notify()
@@ -42,7 +50,7 @@ export function ProgressRow({ session, compact, showNext }: {
       : null}
     <Text font={13} foregroundStyle="white"
       shadow={{ color: "rgba(0,0,0,0.85)", radius: 4, x: 0, y: 1 }}>
-      {formatPlayerTime(session.scrubbing ? session.scrubValue : session.current)}
+      {formatPlayerTime(value)}
     </Text>
     <ZStack alignment="leading"
       frame={{ maxWidth: "infinity", height: 32 }}
@@ -61,6 +69,7 @@ export function ProgressRow({ session, compact, showNext }: {
               scrubTo(details.location.x, width),
             onEnded: (details: { location: { x: number } }) => {
               scrubTo(details.location.x, width)
+              localScrub.setValue(null)
               session.scrubbing = false
               session.seekTo(session.scrubValue)
               session.showControls()
@@ -68,11 +77,16 @@ export function ProgressRow({ session, compact, showNext }: {
             },
           }}>
           <Rectangle fill="rgba(255,255,255,0.35)"
-            frame={{ width, height: 4 }} clipShape="capsule" />
+            frame={{ width, height: session.scrubbing ? 6 : 4 }}
+            clipShape="capsule" />
           <Rectangle fill="#FF2E4D"
-            frame={{ width: played, height: 4 }} clipShape="capsule" />
+            frame={{ width: played, height: session.scrubbing ? 6 : 4 }}
+            clipShape="capsule" />
           <Rectangle fill="white"
-            frame={{ width: 14, height: 14 }} clipShape="circle"
+            frame={{
+              width: session.scrubbing ? 20 : 14,
+              height: session.scrubbing ? 20 : 14,
+            }} clipShape="circle"
             offset={{ x: thumbX, y: 0 }}
             shadow={{ color: "rgba(0,0,0,0.45)", radius: 3, x: 0, y: 1 }} />
         </ZStack>

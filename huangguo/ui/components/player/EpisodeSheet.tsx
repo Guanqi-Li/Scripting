@@ -25,7 +25,7 @@ export function EpisodeSheet({ session, onClose, side }: {
         ? { width: 400, maxHeight: "infinity", alignment: "topLeading" }
         : { maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }}
       padding={{ top: 20, leading: 16, trailing: 16, bottom: 24 }}
-      background={PAGE_BACKGROUND}
+      background={side ? "rgba(0,0,0,0.5)" : PAGE_BACKGROUND}
       presentationDetents={side ? undefined : ["medium"]}
       presentationDragIndicator={side ? undefined : "visible"}
       presentationBackground={PAGE_BACKGROUND}
@@ -33,7 +33,7 @@ export function EpisodeSheet({ session, onClose, side }: {
     <HStack frame={{ maxWidth: "infinity" }}>
       <Text font="title3" fontWeight="bold">选集</Text>
       <Spacer />
-      <Button title="关闭" action={onClose} />
+      {side ? null : <Button title="关闭" action={onClose} />}
     </HStack>
     {notice.value
       ? <Text font="footnote" foregroundStyle="systemRed">{notice.value}</Text>

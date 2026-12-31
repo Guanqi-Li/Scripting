@@ -5,8 +5,8 @@
 // session contract and forwards intent via callbacks.
 
 import {
-  AVPlayerView, Button, GeometryReader, HStack, Image, Menu,
-  Spacer, Text, VStack, ZStack, useObservable,
+  AirPlayRoutePicker, AVPlayerView, Button, GeometryReader, HStack,
+  Image, Menu, Spacer, Text, VStack, ZStack, useObservable,
 } from "scripting"
 import type { PlayerSessionContract } from "./domain/player"
 import { CenterOverlay } from "./ui/components/player/CenterOverlay"
@@ -19,10 +19,9 @@ import { ProgressRow } from "./ui/components/player/ProgressRow"
 import { animate } from "./ui/animation"
 import { useSession } from "./ui/components/player/use-session"
 
-export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
+export function FullscreenPlayerView({ session, onDismiss }: {
   session: PlayerSessionContract
   onDismiss: () => void
-  onAirPlay: () => void
 }) {
   useSession(session)
   const pipStatus = useObservable()
@@ -183,18 +182,19 @@ export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
                       ? "checkmark" : undefined}
                     action={() => session.setSpeed(value)} />)}
               </Menu>
-              <Button buttonStyle="plain"
-                  frame={{ maxWidth: "infinity" }}
-                  action={onAirPlay}>
-                <HStack spacing={4} padding={{ horizontal: 16, vertical: 11 }}
-                    frame={{ maxWidth: "infinity", alignment: "center" }}
-                    background="rgba(255,255,255,0.16)" clipShape="capsule"
-                    contentShape="capsule">
-                  <Image systemName="airplayvideo" font={15}
-                    foregroundStyle="white" />
-                  <Text font="subheadline" foregroundStyle="white">投屏</Text>
-                </HStack>
-              </Button>
+              {/* 投屏用系统原生 AirPlay 按钮嵌进药丸：点开是锚定
+                  按钮的系统菜单。presentRoutePicker 弹的是全屏
+                  白色面板，横屏占满整屏（v1.8.5 真机截图）。 */}
+              <HStack spacing={4} padding={{ horizontal: 16, vertical: 11 }}
+                  frame={{ maxWidth: "infinity", alignment: "center" }}
+                  background="rgba(255,255,255,0.16)" clipShape="capsule"
+                  contentShape="capsule">
+                <AirPlayRoutePicker prioritizesVideoDevices
+                  tintColor="white" activeTintColor="#FF2E4D"
+                  accessibilityLabel="投屏"
+                  frame={{ width: 24, height: 20 }} />
+                <Text font="subheadline" foregroundStyle="white">投屏</Text>
+              </HStack>
             </HStack>
             <ProgressRow session={session} showNext />
           </VStack>
@@ -203,18 +203,18 @@ export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
     {orientationPortrait === false
       ? <HStack spacing={0}
           frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
-          <Button buttonStyle="plain"
+          {/* 点面板外的视频区域自动缩回，不必点关闭按钮。 */}
+          <ZStack
               frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
               background={panelPresented.value
                 ? "rgba(0,0,0,0.35)" : "rgba(0,0,0,0)"}
+              contentShape="rect"
               allowsHitTesting={panelPresented.value}
-              action={() => {
+              onTapGesture={() => {
                 animate(() => panelPresented.setValue(false))
                 session.setPanelOpen(false)
                 session.showControls()
-              }}>
-            <Text> </Text>
-          </Button>
+              }} />
           <VStack spacing={0}
               frame={{ width: 400, maxHeight: "infinity" }}
               offset={{ x: panelPresented.value ? 0 : 400, y: 0 }}>
