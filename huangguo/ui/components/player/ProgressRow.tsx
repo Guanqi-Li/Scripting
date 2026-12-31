@@ -1,10 +1,13 @@
 // UI only: playback progress bar with scrub gesture.
 // Scrub state lives on the session contract; this only renders
 // and forwards touch intent.
+//
+// 用系统 Slider 而不是 GeometryReader 手搓轨道：GeometryReader
+// 在 Scripting 里会纵向撑满父容器（frame height 不生效），把
+// 全屏控件层撑散——进度条贴顶、时间居中、按钮压底（v1.7.8
+// 真机截图）。Slider 与 rou-video 同款，高度固定。
 
-import {
-  GeometryReader, HStack, Rectangle, Text, ZStack,
-} from "scripting"
+import { HStack, Slider, Text } from "scripting"
 import { formatPlayerTime } from "../../../domain/format"
 import type { PlayerSessionContract } from "../../../domain/player"
 import { PlayerIconButton } from "./PlayerButtons"
@@ -28,59 +31,26 @@ export function ProgressRow({ session, compact, showNext }: {
       shadow={{ color: "rgba(0,0,0,0.85)", radius: 4, x: 0, y: 1 }}>
       {formatPlayerTime(session.scrubbing ? session.scrubValue : session.current)}
     </Text>
-    <GeometryReader frame={{ maxWidth: "infinity", height: 28 }}>
-      {(proxy: { size: { width: number } }) => {
-        const width = Math.max(proxy.size.width, 1)
-        const ratio = Math.min(Math.max(value / duration, 0), 1)
-        return <ZStack alignment="leading"
-          frame={{ width, height: 28 }}
-          onTouchGesture={{
-            onEvent: (event: {
-              phase: string
-              location: { x: number; y: number }
-            }) => {
-              const next = Math.min(Math.max(
-                event.location.x / width, 0), 1) * duration
-              if (event.phase === "began" || event.phase === "moved") {
-                session.scrubbing = true
-                session.controls = true
-                session.scrubValue = next
-                session.notify()
-              } else if (event.phase === "ended") {
-                session.scrubbing = false
-                session.seekTo(next)
-                session.showControls()
-                session.notify()
-              } else if (event.phase === "cancelled") {
-                session.scrubbing = false
-                session.notify()
-              }
-            },
-          }}>
-          <Rectangle fill="rgba(255,255,255,0.35)"
-            frame={{ width, height: 4 }}
-            clipShape={{ type: "rect", cornerRadius: 2, style: "continuous" }} />
-          <Rectangle fill="#FF2E4D"
-            frame={{ width: width * ratio, height: 4 }}
-            clipShape={{ type: "rect", cornerRadius: 2, style: "continuous" }} />
-          <Rectangle fill="white"
-            frame={{ width: 12, height: 12 }} clipShape="circle"
-            offset={{ x: width * ratio - 6, y: 0 }} />
-          {session.scrubbing
-            ? <Text font={13} fontWeight="semibold" foregroundStyle="white"
-                padding={{ horizontal: 8, vertical: 3 }}
-                background="rgba(20,20,26,0.9)"
-                clipShape={{ type: "rect", cornerRadius: 6, style: "continuous" }}
-                offset={{
-                  x: Math.min(Math.max(width * ratio - 24, 0), width - 48),
-                  y: -30,
-                }}>
-                {formatPlayerTime(session.scrubValue)}
-              </Text>
-            : null}
-        </ZStack>
+    <Slider min={0} max={duration} step={1} value={value}
+      tint="#FF2E4D"
+      onChanged={(next: number) => {
+        session.scrubValue = next
+        if (!session.scrubbing) session.scrubbing = true
+        session.controls = true
+        session.notify()
       }}
-    </GeometryReader>
+      onEditingChanged={(editing: boolean) => {
+        if (editing) {
+          session.scrubbing = true
+          session.controls = true
+        } else {
+          session.scrubbing = false
+          session.seekTo(session.scrubValue)
+          session.showControls()
+        }
+        session.notify()
+      }}
+      frame={{ maxWidth: "infinity" }} />
     <Text font={13} foregroundStyle="white"
       shadow={{ color: "rgba(0,0,0,0.85)", radius: 4, x: 0, y: 1 }}>
       {session.duration > 0 ? formatPlayerTime(session.duration) : "--:--"}
@@ -88,6 +58,3 @@ export function ProgressRow({ session, compact, showNext }: {
     {compact ? null : null}
   </HStack>
 }
-
-/** 画面上的手势层：小窗和全屏一样，单击显隐控件、双击播放/暂停；
- *  全屏另有长按 2 倍速。单击延迟判定，避免双击时先闪两次控件显隐。 */
