@@ -43,6 +43,7 @@ export class PlayerSession implements PlayerSessionContract {
   wantPlay = false
   resumeAt = 0
   streamUrl = ""
+  streamHeaders: Record<string, string> = {}
   mounted = false
   listeners = new Set<() => void>()
   pollTimer: ReturnType<typeof setInterval> | null = null

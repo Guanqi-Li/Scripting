@@ -12,7 +12,9 @@ import type { PlayerSessionContract } from "./domain/player"
 import { CenterOverlay } from "./ui/components/player/CenterOverlay"
 import { EpisodeSheet } from "./ui/components/player/EpisodeSheet"
 import { GestureLayer } from "./ui/components/player/GestureLayer"
-import { PlayerIconButton } from "./ui/components/player/PlayerButtons"
+import {
+  CenterIconButton, PlayerIconButton,
+} from "./ui/components/player/PlayerButtons"
 import { ProgressRow } from "./ui/components/player/ProgressRow"
 import { useSession } from "./ui/components/player/use-session"
 
@@ -116,8 +118,22 @@ export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
             </Button>
           </HStack>
           <Spacer />
+          {session.phase === "ready"
+            ? <HStack spacing={36}
+                frame={{ maxWidth: "infinity", alignment: "center" }}>
+                <CenterIconButton icon="gobackward.15" size={28}
+                  diameter={64} action={() => session.seekBy(-15)} />
+                <CenterIconButton
+                  icon={session.playing ? "pause.fill" : "play.fill"}
+                  size={40} diameter={80}
+                  action={() => session.togglePlay()} />
+                <CenterIconButton icon="goforward.15" size={28}
+                  diameter={64} action={() => session.seekBy(15)} />
+              </HStack>
+            : null}
+          <Spacer />
           <VStack spacing={14} padding={{ leading: bottomLeading, trailing: bottomTrailing, top: 8, bottom: bottomPadding }}>
-            <ProgressRow session={session} />
+            <ProgressRow session={session} showNext />
             <HStack spacing={10} frame={{ maxWidth: "infinity" }}>
               <Button buttonStyle="plain"
                   action={() => {
@@ -170,23 +186,6 @@ export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
                   <Text font="subheadline" foregroundStyle="white">投屏</Text>
                 </HStack>
               </Button>
-            </HStack>
-            <HStack spacing={0} frame={{ maxWidth: "infinity" }}>
-              <Spacer />
-              <PlayerIconButton icon="gobackward.15" size={22} hitSize={56}
-                action={() => session.seekBy(-15)} />
-              <PlayerIconButton
-                icon={session.playing ? "pause.fill" : "play.fill"}
-                size={30} hitSize={64}
-                action={() => session.togglePlay()} />
-              <PlayerIconButton icon="goforward.15" size={22} hitSize={56}
-                action={() => session.seekBy(15)} />
-              <Spacer />
-              <PlayerIconButton icon="forward.end.fill" size={22} hitSize={56}
-                disabled={!(session.episodeIndex >= 0 &&
-                  session.episodes[session.episodeIndex + 1] &&
-                  !session.episodes[session.episodeIndex + 1].locked)}
-                action={() => session.stepEpisode(1)} />
             </HStack>
           </VStack>
         </VStack>

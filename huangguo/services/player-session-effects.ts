@@ -10,6 +10,7 @@ import {
   getCachedPlayer, releaseCachedPlayer, setCachedPlayer,
 } from "./player-cache"
 import type { PlayerSession } from "./player-session"
+import { probeVideoSize } from "./video-size"
 
 export async function loadSession(session: PlayerSession, videoId: string, force: boolean) {
   const gen = ++session.gen
@@ -108,10 +109,11 @@ export async function loadSession(session: PlayerSession, videoId: string, force
   })
   session.player = av
   session.streamUrl = stream
+  session.streamHeaders = streamHeaders
   // 方向在拉到地址后探轨道并缓存，点全屏直接用。
   session.portrait = streamPortrait
   session.phase = "ready"
-  void probePortrait(session, videoId, stream)
+  void probePortrait(session, videoId, stream, streamHeaders)
   session.current = 0
   session.duration = 0
   attachCallbacks(session, av)
@@ -122,7 +124,23 @@ export async function loadSession(session: PlayerSession, videoId: string, force
 
 /** 拉到地址后探播放轨道尺寸并缓存，决定全屏方向。 */
 
-export async function probePortrait(session: PlayerSession, videoId: string, stream: string) {
+export async function probePortrait(
+  session: PlayerSession, videoId: string, stream: string,
+  headers: Record<string, string> = {},
+) {
+  if (session.portrait !== null) return
+  // 先把清单和第一片拉回本地解 SPS 读真实宽高（链接本身没有尺寸，
+  // AVAsset 探 HLS 经常返回空）；探不到再退回 AVAsset。
+  const local = await probeVideoSize(stream, headers)
+  if (local && session.videoId === videoId && session.portrait === null) {
+    session.portrait = local.height > local.width
+    const cachedNow = getCachedPlayer()
+    if (cachedNow?.videoId === videoId) {
+      cachedNow.portrait = session.portrait
+    }
+    session.notify()
+    return
+  }
   try {
     if (!runtime.AVAsset || session.portrait !== null) return
     const tracks = await new runtime.AVAsset(stream).loadTracks("video")
@@ -150,7 +168,7 @@ export function attachCallbacks(session: PlayerSession, av: AVPlayerLike) {
     if (session.player !== av) return
     // 播放器一就绪就确认方向（拉流时没读到的在这里补探一次）。
     if (session.portrait === null && session.streamUrl) {
-      void probePortrait(session, session.videoId, session.streamUrl)
+      void probePortrait(session, session.videoId, session.streamUrl, session.streamHeaders)
     }
     readTimes(session)
     if (session.wantPlay && session.mounted && !session.playing) session.resume()
