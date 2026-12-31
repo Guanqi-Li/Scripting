@@ -5,10 +5,11 @@
 // session contract and forwards intent via callbacks.
 
 import {
-  AirPlayRoutePicker, AVPlayerView, Button, GeometryReader, HStack,
-  Image, Menu, Spacer, Text, VStack, ZStack, useObservable,
+  AVPlayerView, Button, GeometryReader, HStack, Image, Menu,
+  Spacer, Text, VStack, ZStack, useObservable,
 } from "scripting"
 import type { PlayerSessionContract } from "./domain/player"
+import { AirPlayPanel } from "./ui/components/player/AirPlayPanel"
 import { CenterOverlay } from "./ui/components/player/CenterOverlay"
 import { EpisodeSheet } from "./ui/components/player/EpisodeSheet"
 import { GestureLayer } from "./ui/components/player/GestureLayer"
@@ -17,6 +18,7 @@ import {
 } from "./ui/components/player/PlayerButtons"
 import { ProgressRow } from "./ui/components/player/ProgressRow"
 import { animate } from "./ui/animation"
+import { Pressable } from "./ui/components/Pressable"
 import { useSession } from "./ui/components/player/use-session"
 
 export function FullscreenPlayerView({ session, onDismiss }: {
@@ -27,6 +29,8 @@ export function FullscreenPlayerView({ session, onDismiss }: {
   const pipStatus = useObservable()
   const sheetPresented = useObservable(false)
   const panelPresented = useObservable(false)
+  const airplaySheet = useObservable(false)
+  const airplayPanel = useObservable(false)
   const episode = session.currentEpisode
 
   // 全屏方向按视频本身：拉流/就绪时已从本地读好尺寸并缓存，进全屏
@@ -135,7 +139,7 @@ export function FullscreenPlayerView({ session, onDismiss }: {
           <Spacer />
           <VStack spacing={14} padding={{ leading: bottomLeading, trailing: bottomTrailing, top: 8, bottom: bottomPadding }}>
             <HStack spacing={10} frame={{ maxWidth: "infinity" }}>
-              <Button buttonStyle="plain"
+              <Pressable cornerRadius={999}
                   frame={{ maxWidth: "infinity" }}
                   action={() => {
                     if (!session.episodes.length) return
@@ -166,7 +170,7 @@ export function FullscreenPlayerView({ session, onDismiss }: {
                   background="rgba(255,255,255,0.16)" clipShape="capsule"
                   contentShape="capsule"
                   opacity={session.episodes.length ? 1 : 0.35}>选集</Text>
-              </Button>
+              </Pressable>
               <Menu frame={{ maxWidth: "infinity" }} label={
                 <Text font="subheadline" foregroundStyle="white"
                   padding={{ horizontal: 16, vertical: 11 }}
@@ -182,19 +186,39 @@ export function FullscreenPlayerView({ session, onDismiss }: {
                       ? "checkmark" : undefined}
                     action={() => session.setSpeed(value)} />)}
               </Menu>
-              {/* 投屏用系统原生 AirPlay 按钮嵌进药丸：点开是锚定
-                  按钮的系统菜单。presentRoutePicker 弹的是全屏
-                  白色面板，横屏占满整屏（v1.8.5 真机截图）。 */}
-              <HStack spacing={4} padding={{ horizontal: 16, vertical: 11 }}
-                  frame={{ maxWidth: "infinity", alignment: "center" }}
-                  background="rgba(255,255,255,0.16)" clipShape="capsule"
-                  contentShape="capsule">
-                <AirPlayRoutePicker prioritizesVideoDevices
-                  tintColor="white" activeTintColor="#FF2E4D"
-                  accessibilityLabel="投屏"
-                  frame={{ width: 24, height: 20 }} />
-                <Text font="subheadline" foregroundStyle="white">投屏</Text>
-              </HStack>
+              {/* 投屏入口是自己的面板：竖屏底部 sheet 从下往上推，
+                  横屏右侧半框从右往左推；面板里嵌系统 AirPlay
+                  按钮点开设备菜单。系统菜单本身改不了位置。 */}
+              <Pressable cornerRadius={999}
+                  frame={{ maxWidth: "infinity" }}
+                  action={() => {
+                    session.setPanelOpen(true)
+                    if (orientationPortrait === false) {
+                      animate(() => airplayPanel.setValue(true))
+                    } else {
+                      airplaySheet.setValue(true)
+                    }
+                  }}
+                  sheet={{
+                    isPresented: airplaySheet.value,
+                    onChanged: (presented: boolean) => {
+                      airplaySheet.setValue(presented)
+                      if (!presented) {
+                        session.setPanelOpen(false)
+                        session.showControls()
+                      }
+                    },
+                    content: <AirPlayPanel />,
+                  }}>
+                <HStack spacing={4} padding={{ horizontal: 16, vertical: 11 }}
+                    frame={{ maxWidth: "infinity", alignment: "center" }}
+                    background="rgba(255,255,255,0.16)" clipShape="capsule"
+                    contentShape="capsule">
+                  <Image systemName="airplayvideo" font={15}
+                    foregroundStyle="white" />
+                  <Text font="subheadline" foregroundStyle="white">投屏</Text>
+                </HStack>
+              </Pressable>
             </HStack>
             <ProgressRow session={session} showNext />
           </VStack>
@@ -206,24 +230,33 @@ export function FullscreenPlayerView({ session, onDismiss }: {
           {/* 点面板外的视频区域自动缩回，不必点关闭按钮。 */}
           <ZStack
               frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
-              background={panelPresented.value
+              background={panelPresented.value || airplayPanel.value
                 ? "rgba(0,0,0,0.35)" : "rgba(0,0,0,0)"}
               contentShape="rect"
-              allowsHitTesting={panelPresented.value}
+              allowsHitTesting={panelPresented.value || airplayPanel.value}
               onTapGesture={() => {
-                animate(() => panelPresented.setValue(false))
+                animate(() => {
+                  panelPresented.setValue(false)
+                  airplayPanel.setValue(false)
+                })
                 session.setPanelOpen(false)
                 session.showControls()
               }} />
           <VStack spacing={0}
+              padding={{ top: 12, bottom: 12, trailing: 12 }}
               frame={{ width: 400, maxHeight: "infinity" }}
-              offset={{ x: panelPresented.value ? 0 : 400, y: 0 }}>
-            <EpisodeSheet session={session} side
-              onClose={() => {
-                animate(() => panelPresented.setValue(false))
-                session.setPanelOpen(false)
-                session.showControls()
-              }} />
+              offset={{
+                x: panelPresented.value || airplayPanel.value ? 0 : 400,
+                y: 0,
+              }}>
+            {airplayPanel.value
+              ? <AirPlayPanel side />
+              : <EpisodeSheet session={session} side
+                  onClose={() => {
+                    animate(() => panelPresented.setValue(false))
+                    session.setPanelOpen(false)
+                    session.showControls()
+                  }} />}
           </VStack>
         </HStack>
       : null}
