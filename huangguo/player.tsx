@@ -109,7 +109,7 @@ export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
             <Spacer />
             <Button buttonStyle="plain" action={() => session.refetch()}>
               <HStack spacing={4} padding={{ horizontal: 14, vertical: 8 }}
-                  background="rgba(20,20,26,0.55)" clipShape="capsule"
+                  background="rgba(255,255,255,0.16)" clipShape="capsule"
                   contentShape="capsule">
                 <Image systemName="arrow.counterclockwise" font={16}
                   foregroundStyle="white" />
@@ -133,9 +133,9 @@ export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
             : null}
           <Spacer />
           <VStack spacing={14} padding={{ leading: bottomLeading, trailing: bottomTrailing, top: 8, bottom: bottomPadding }}>
-            <ProgressRow session={session} showNext />
             <HStack spacing={10} frame={{ maxWidth: "infinity" }}>
               <Button buttonStyle="plain"
+                  frame={{ maxWidth: "infinity" }}
                   action={() => {
                     if (session.episodes.length) {
                       session.setPanelOpen(true)
@@ -157,15 +157,15 @@ export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
                 <Text font="subheadline" foregroundStyle="white"
                   padding={{ horizontal: 16, vertical: 11 }}
                   frame={{ maxWidth: "infinity", alignment: "center" }}
-                  background="rgba(20,20,26,0.55)" clipShape="capsule"
+                  background="rgba(255,255,255,0.16)" clipShape="capsule"
                   contentShape="capsule"
                   opacity={session.episodes.length ? 1 : 0.35}>选集</Text>
               </Button>
-              <Menu label={
+              <Menu frame={{ maxWidth: "infinity" }} label={
                 <Text font="subheadline" foregroundStyle="white"
                   padding={{ horizontal: 16, vertical: 11 }}
                   frame={{ maxWidth: "infinity", alignment: "center" }}
-                  background="rgba(20,20,26,0.55)" clipShape="capsule"
+                  background="rgba(255,255,255,0.16)" clipShape="capsule"
                   contentShape="capsule">
                   {`倍速 ${session.speed}x`}
                 </Text>
@@ -177,9 +177,11 @@ export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
                     action={() => session.setSpeed(value)} />)}
               </Menu>
               <Button buttonStyle="plain"
+                  frame={{ maxWidth: "infinity" }}
                   action={onAirPlay}>
-                <HStack spacing={4} padding={{ horizontal: 16, vertical: 9 }}
-                    background="rgba(20,20,26,0.55)" clipShape="capsule"
+                <HStack spacing={4} padding={{ horizontal: 16, vertical: 11 }}
+                    frame={{ maxWidth: "infinity", alignment: "center" }}
+                    background="rgba(255,255,255,0.16)" clipShape="capsule"
                     contentShape="capsule">
                   <Image systemName="airplayvideo" font={15}
                     foregroundStyle="white" />
@@ -187,6 +189,7 @@ export function FullscreenPlayerView({ session, onDismiss, onAirPlay }: {
                 </HStack>
               </Button>
             </HStack>
+            <ProgressRow session={session} showNext />
           </VStack>
         </VStack>
       : null}

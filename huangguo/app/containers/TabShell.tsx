@@ -26,7 +26,7 @@ export function TabShell(props: { index: number; active: boolean }) {
     content={content}
     pushPresented={pushState.pushPresented}
     onPushPresentedChange={pushState.onPushPresentedChange}
-    pushContent={<PushContent push={pushState.push} />}
+    pushContent={<PushContent push={pushState.push} onExit={() => dismiss()} />}
     onExit={() => dismiss()}
   />
 }
