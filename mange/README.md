@@ -10,7 +10,7 @@ https://github.com/Guanqi-Li/Scripting/tree/main/mange
 
 本目录含 `script.json`，入口为 `index.tsx`。若已有手工创建的旧项目，请先保留它的数据，再导入新版。
 
-导入后运行 MANGE；首次按 Scripting 提示允许网络访问。`ui.ts` 已包含默认瓜子漫画源，不需要 npm 或服务器。搜索漫画，点开结果后加入书架或选章节。下次点书架会继续阅读。
+导入后运行 MANGE；首次按 Scripting 提示允许网络访问。`web-ui.ts` 已包含默认瓜子漫画源，不需要 npm 或服务器。搜索漫画，点开结果后加入书架或选章节。下次点书架会继续阅读。
 
 导入源接受 GitHub blob 文件链接（常规分支名）及 Raw HTTPS JSON 链接；私有源仓库认证暂不支持。用户数据不会上传到 GitHub，Android 旧版阅读进度不会自动迁移。
 
@@ -75,13 +75,58 @@ https://github.com/Guanqi-Li/Scripting/tree/main/mange
 
 ## 开发
 
-`index.tsx` 是 Scripting 原生宿主，`app.ts` 是浏览器中执行的 TypeScript 兼容脚本，`shell.html` 为布局。修改后运行：
+按职责分层（与 fangpiw-music 样板一致）：UI 只负责 UI，调度只负责调度，
+模块之间通过明确的 props / 回调 / 返回值约定通信。
 
-```sh
-python tools/build.py
+原生侧（Scripting 宿主）：
+
+```text
+index.tsx                 入口：只负责打开 App、兜底报错、退出
+app/
+  App.tsx                 组装：把调度层接到 UI
+  use-mange-controller.ts 调度层：启动握手/超时、界面状态、重试、主题同步、退出/最小化
+ui/
+  HostView.tsx            原生界面：导航栈、工具栏、WebView、启动状态
+  StartupErrorView.tsx    启动失败兜底界面
+services/
+  host-bridge.ts          桥接操作执行：Storage、网络、网页/图片下载
+  webview-host.ts         WebView 控制器、消息处理器注册、主题注入、回复派发
+domain/types.ts           桥接消息与界面状态类型（纯类型）
+platform/runtime.ts       Scripting 注入的原生对象类型
+web-ui.ts                     生成文件：shell.html + Web 代码内嵌后的 HTML
 ```
 
-构建生成 `ui.ts`，不需要网络。支持原 Android 项目的静态 HTML JSON 源字段（`search`、`detail`、`reader`），使用标准 CSS 选择器；属性值含斜线时必须加引号。源 JSON 不执行代码。
+Web 侧（WebView 内执行，共享一个全局作用域）：
+
+```text
+shell.html                布局与样式
+web/bridge.js             原生桥：请求编号、回复、超时
+web/dom.js                DOM 小工具
+web/state.js              共享状态、保存队列、URL/源查找
+web/source.js             源文档解析、校验、导入
+web/home.js               书架、卡片、搜索
+web/detail.js             漫画详情、章节目录、章节图片解析
+web/reader.js             阅读流程、分页、进度、目录
+web/gestures.js           轻点/双击缩放/双指手势
+web/bootstrap.js          事件绑定与启动握手
+app.ts                    Web 源文件清单（说明文件，不执行）
+```
+
+依赖方向（单向）：`index → app → ui / services`，`services → domain / platform`，
+`ui → domain`（类型）；UI 不直接发请求、不读写存储。Web 侧文件由
+`tools/build.py` 按 `app.ts` 清单顺序拼接，顺序即执行顺序，不要随意调换。
+
+修改后运行：
+
+```sh
+python tools/build.py   # 重新生成 web-ui.ts 与 dist/MANGE.zip（dist 不提交）
+python tools/verify.py  # 校验元数据、ZIP 内容、模块依赖与生成一致性
+npm test                # 架构守卫：分层规则、入口精简、Web 拼接顺序
+```
+
+构建不需要网络。ZIP 包含全部原生运行时文件（入口、`web-ui.ts` 与
+app/ui/services/domain/platform 模块，保留相对路径）。
+支持原 Android 项目的静态 HTML JSON 源字段（`search`、`detail`、`reader`），使用标准 CSS 选择器；属性值含斜线时必须加引号。源 JSON 不执行代码。
 
 ## 验证与限制
 

@@ -203,6 +203,7 @@ export async function decodeSiteImageNative(url: string, bytes: Uint8Array): Pro
         final(): Uint8Array
       }
     }
+    if (!crypto) return null
     const isBnc = /\.bnc(\?|$)/i.test(url)
     const decipher = isBnc
       ? crypto.createDecipheriv("aes-128-ecb", asciiBytes("525202f9149e061d"), null)
@@ -265,7 +266,7 @@ export function aesCbcEncrypt(data: Uint8Array, keyText: string, ivText: string)
   padded.set(data)
   padded.fill(pad, data.length)
   const out = new Uint8Array(padded.length)
-  let previous = asciiBytes(ivText)
+  let previous: Uint8Array = asciiBytes(ivText)
   for (let offset = 0; offset < padded.length; offset += 16) {
     const block = new Uint8Array(16)
     for (let i = 0; i < 16; i++) block[i] = padded[offset + i] ^ previous[i]

@@ -30,14 +30,39 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `index.tsx` | 原生中文界面及任务控制 |
-| `telegram.ts` | Telegram 用户会话、频道和历史请求 |
-| `archive.ts` | 磁盘分页、断点提交、TXT 和 JSON 编码 |
-| `exporter.ts` | 分页任务、限速等待和系统文件选择器 |
-| `mtproto.js` | 内置 teleproto 1.233.0 及依赖 |
+| `index.tsx` | 薄入口：恢复登录、打开界面、关闭时清理 |
+| `app/` | 调度层：页面状态、导航、登录/频道/导出/设置流程 |
+| `ui/` | 界面层：导出主页、设置/登录页，只渲染 + 回调 |
+| `services/` | 头像与导出缓存、最近导出记录等文件操作 |
+| `domain/` | 页面/操作类型、API ID 脱敏等纯逻辑 |
+| `platform/` | Scripting 原生对象类型与键盘等小封装 |
+| `telegram.ts` | Telegram 用户会话、频道和历史请求（遗留模块，归 services） |
+| `archive.ts` | 磁盘分页、断点提交、TXT 和 JSON 编码（遗留模块，归 services） |
+| `exporter.ts` | 分页任务、限速等待和系统文件选择器（遗留模块，归 services） |
+| `filter-core.ts` | 筛选解析与匹配纯逻辑（遗留模块，归 domain） |
+| `filter.tsx` | 聊天记录筛选主界面（遗留模块，归 ui） |
+| `mtproto.js` / `mtproto.d.ts` | 内置 teleproto 1.233.0 及依赖与类型 |
 | `build-tools/` | 可选的桌面依赖构建配置 |
+| `tests/` | 架构守卫测试（`npm test`） |
 
 桌面重建依赖包时，在 `build-tools` 中运行 `npm ci`，再运行 `npm run build`。第三方许可见 `THIRD-PARTY-NOTICES.txt`。
+
+## 架构
+
+按职责分层（与仓库里 fangpiw-music 样板一致）：UI 只负责 UI，调度只负责调度，
+模块之间通过明确的 props / 回调 / 返回值约定通信。遗留模块保留原路径，
+按上表归类，不再往里堆新职责。
+
+- `index → app → ui / services`；`app` 决定什么时候加载、重试、暂停、跳转。
+- `ui/` 只接收数据并通过回调回报操作意图，不直接操作 Telegram 客户端、归档或文件导出
+  （仅允许 type-only 引用遗留模块的数据类型，如 `Channel`）。
+- `services/` 与遗留的 `telegram.ts` / `archive.ts` / `exporter.ts` 只做 I/O，
+  不决定页面流程；断点与分页语义保持不变。
+- `domain/` 与 `filter-core.ts` 是纯逻辑，不依赖其他层。
+- `filter.tsx` 是遗留筛选界面，内部仍有自己的状态与存储读写，后续改动时再逐步拆。
+
+`npm test` 运行架构守卫测试：入口保持精简、无文件堆积、UI 不导入 services/app 实现、
+domain 纯净、services 不反向依赖 UI、遗留模块路径不变。
 
 ## 验证范围
 
@@ -193,3 +218,7 @@
 ### 2.2.1
 
 - 彻底移除脚本内所有最小化按钮。
+
+### 2.2.2
+
+- 架构分层重构（行为不变）：入口变薄，状态与流程抽到 `app/` 调度层，导出/设置界面抽到 `ui/`，文件操作抽到 `services/`；遗留模块保留原路径并归类，新增架构守卫测试。设置页底部版本号同步修正为当前版本。
