@@ -13,5 +13,6 @@ Scripting 脚本合集。每个文件夹是一个独立脚本，在 Scripting �
 | 爱漫画 | [ai-comic](https://github.com/Guanqi-Li/Scripting/tree/main/ai-comic) | [导入](https://scripting.fun/import_scripts?urls=%5B%22https%3A%2F%2Fgithub.com%2FGuanqi-Li%2FScripting%2Ftree%2Fmain%2Fai-comic%22%5D) |
 | MANGE | [mange](https://github.com/Guanqi-Li/Scripting/tree/main/mange) | [导入](https://scripting.fun/import_scripts?urls=%5B%22https%3A%2F%2Fgithub.com%2FGuanqi-Li%2FScripting%2Ftree%2Fmain%2Fmange%22%5D) |
 | JMComic | [jmcomic](https://github.com/Guanqi-Li/Scripting/tree/main/jmcomic) | [导入](https://scripting.fun/import_scripts?urls=%5B%22https%3A%2F%2Fgithub.com%2FGuanqi-Li%2FScripting%2Ftree%2Fmain%2Fjmcomic%22%5D) |
+| Telegram聊天记录筛选 | [telegram-filter](https://github.com/Guanqi-Li/Scripting/tree/main/telegram-filter) | [导入](https://scripting.fun/import_scripts?urls=%5B%22https%3A%2F%2Fgithub.com%2FGuanqi-Li%2FScripting%2Ftree%2Fmain%2Ftelegram-filter%22%5D) |
 
 已安装的脚本如需切换到本仓库，在脚本设置里把远程源改成上表对应地址即可。
