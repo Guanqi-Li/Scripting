@@ -1,12 +1,11 @@
-import type { Chapter, Comic } from "./catalog"
+// Service (legacy path): reading-history persistence in Storage.
+// The record type and chapter label are domain concepts, re-exported
+// here for compatibility.
 
-export type ReadingRecord = {
-  book: Comic
-  chapter: Chapter
-  page: number
-  pageCount: number
-  readAt: number
-}
+import type { ReadingRecord } from "./domain/types"
+
+export type { ReadingRecord } from "./domain/types"
+export { chapterLabel } from "./domain/format"
 const HISTORY_KEY = "reading-history-v1"
 
 function isReadingRecord(value: unknown): value is ReadingRecord {
@@ -41,7 +40,3 @@ export function saveReadingRecord(record: ReadingRecord) {
   if (!Storage.set(HISTORY_KEY, [{ book, chapter: storedChapter, page, pageCount, readAt }, ...records])) throw new Error("无法保存阅读记录。")
 }
 
-export function chapterLabel(chapter: Chapter): string {
-  const number = chapter.number ?? chapter.title.match(/^第\s*(\d+)\s*[话話]/)?.[1]
-  return number === undefined ? chapter.title : `第${number}话`
-}

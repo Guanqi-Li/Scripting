@@ -1,4 +1,4 @@
-# 爱漫画 · 1.10.7
+# 爱漫画 · 1.10.8
 
 Scripting 仓库导入地址：https://github.com/Guanqi-Li/Scripting/tree/main/ai-comic
 
@@ -18,6 +18,37 @@ Scripting 仓库导入地址：https://github.com/Guanqi-Li/Scripting/tree/main/
 - 一次滑动到列表末尾就自动追加下一页。翻页出错时保留已有列表，可在页尾重试。
 - 列表、页码、详情、目录和已加载封面保留在本次运行的内存中，切回分类时直接复用。退出后重新打开会重新加载。升级后首次打开会清理旧版写入的漫画列表缓存。
 - 左上角 × 退出并中止请求，右上角 − 最小化。
+
+## 架构
+
+按职责分层，UI 只负责 UI，调度只负责调度，模块之间通过 props / 回调 /
+返回值约定通信。已有文件保留原路径并按角色归类，新代码放进对应层目录：
+
+```text
+index.tsx                 入口：只负责打开 App、报错、退出
+app/                      调度层：主页/详情/目录/登录/阅读器 controller 与容器
+ui/                       阅读器视图、图片行、目录外壳、主页外壳（只渲染+回调）
+services/                 封面队列、章节目录缓存/共享加载、阅读图片缓存与下载调度
+domain/                   纯类型与契约（Comic/Chapter/CoverLoader 等）、格式化纯函数
+platform/                 Scripting 全局对象的安全访问（键盘、屏幕、动画、手势）
+根目录遗留模块（原路径保留）：
+  catalog/request/login/reader-cache/reading-history/decrypt  -> services
+  ComicGrid/ComicDetailView/ChapterDirectoryView/ProfileView/
+  ReadingHistoryView/MainNavigation                           -> ui（props+回调）
+  ChapterReader                                               -> app 容器
+tests/
+  regression.test.cjs     行为回归（目录、预加载、续读、接章、历史、登录）
+  architecture.test.cjs   架构守卫（入口精简、无文件堆积、依赖方向）
+```
+
+依赖方向单向：`index → app → ui / services`，`ui → domain / platform`，
+`services → domain / platform`，`domain` 不依赖任何层。UI 不直接调用
+catalog/request/login/reader-cache/reading-history 等服务实现，只接收
+数据与回调；纯类型统一在 `domain/types.ts`，遗留文件 re-export 保持兼容。
+
+改功能时先想清楚属于哪一层：改样子去 `ui/` 或根目录视图文件，改流程
+（加载/重试/导航/预取/保存时机）去 `app/`，改请求/缓存/下载去
+`services/` 或根目录服务文件，改数据结构/格式化规则去 `domain/`。
 
 ## 签名和解密
 

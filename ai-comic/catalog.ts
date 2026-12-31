@@ -1,19 +1,18 @@
+// Service (legacy path): catalog/detail/directory/chapter API calls
+// and response normalization. Pure types live in domain/types and are
+// re-exported here for compatibility.
+
 import { requestAndDecrypt, SITE_ORIGIN } from "./request"
 import { requestWithSavedToken, withChapterToken } from "./login"
-const PAGE_SIZE = 15
+import type {
+  Catalog, Category, Chapter, ChapterPage, Comic, ReaderChapter,
+} from "./domain/types"
 
-export type Category = { id: number; name: string }
-export type Comic = {
-  bookID: number
-  title: string
-  author: string
-  coverURL: string
-  updatedAt: string
-  latestChapter: number | null
-}
-export type Catalog = { page: number; totalPage: number; books: Comic[] }
-export type Chapter = { id: number; title: string; number?: number }
-export type ChapterPage = { totalPage: number; chapters: Chapter[] }
+export type {
+  Catalog, Category, Chapter, ChapterPage, Comic, ReaderChapter,
+} from "./domain/types"
+
+const PAGE_SIZE = 15
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null
@@ -127,8 +126,6 @@ export async function fetchChapterPage(bookID: number, page: number, signal: Abo
   if (value.list.length && !chapters.length) throw new Error("这一页的章节资料格式有误。")
   return { totalPage: value.totalPage, chapters }
 }
-
-export type ReaderChapter = { chapter: Chapter; images: string[] }
 
 export async function fetchReaderChapter(bookID: number, chapter: Chapter, signal: AbortSignal): Promise<ReaderChapter> {
   const url = new URL("/api/chaptersDetails", SITE_ORIGIN)

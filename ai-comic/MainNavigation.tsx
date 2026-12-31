@@ -1,6 +1,11 @@
 import { Button, Capsule, HStack, Image, Text, VStack, ZStack, useEffect, useObservable } from "scripting"
+import type { MainTab } from "./domain/types"
+import {
+  animateNavigation, navigationPanelTransition,
+  navigationSelectionAnimation, screenWidth,
+} from "./platform/runtime"
 
-export type MainTab = "home" | "history" | "profile"
+export type { MainTab } from "./domain/types"
 
 const tabs = [
   { id: "home", label: "主页", icon: "house" },
@@ -33,12 +38,7 @@ export function MainNavigation({ activeTab, closeAction, openedOnLaunch, select 
 
   function changeExpanded(next: boolean) {
     if (expanded.value === next) return
-    const update = () => expanded.setValue(next)
-    if (typeof withAnimation === "function" && typeof Animation !== "undefined" && typeof Animation.easeOut === "function") {
-      void withAnimation(Animation.easeOut(0.27), update)
-    } else {
-      update()
-    }
+    animateNavigation(() => expanded.setValue(next))
   }
 
   return (
@@ -56,16 +56,11 @@ export function MainNavigation({ activeTab, closeAction, openedOnLaunch, select 
 }
 
 function NavigationTabs({ activeTab, select }: Pick<MainNavigationProps, "activeTab" | "select">) {
-  const screenWidth = typeof Device !== "undefined" ? Device.screen?.width : undefined
-  const width = Math.min(460, (screenWidth ?? 375) - edgeInset * 2)
+  const width = Math.min(460, (screenWidth() ?? 375) - edgeInset * 2)
   const tabWidth = (width - tabInset * 2) / tabs.length
-  const panelTransition = typeof Transition !== "undefined" && typeof Transition.scale === "function"
-    ? Transition.scale(height / width, { x: 1 - height / (2 * width), y: 0.5 }).combined(Transition.opacity())
-    : undefined
+  const panelTransition = navigationPanelTransition(height, width)
   const selectedIndex = tabs.findIndex(tab => tab.id === activeTab)
-  const selectionAnimation = typeof Animation !== "undefined" && typeof Animation.easeOut === "function"
-    ? { animation: Animation.easeOut(0.24), value: activeTab }
-    : undefined
+  const selectionAnimation = navigationSelectionAnimation(activeTab)
   return (
     <ZStack alignment="leading"
       frame={{ height }}

@@ -1,5 +1,5 @@
 import { Button, Group, HStack, Image, Spacer, Text, VStack } from "scripting"
-import { useFavorite } from "../../class/favorites"
+import { useFavorite } from "../../app/library"
 import { isVipTrack, Track } from "../../class/models"
 import { ACCENT } from "../../class/theme"
 import { VipBadge } from "./vip_badge"

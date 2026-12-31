@@ -10,7 +10,7 @@ export const decodeHTML = (value: string): string => value
     const point = code[0].toLowerCase() === "x" ? parseInt(code.slice(1), 16) : Number(code)
     return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : ""
   })
-  .replace(/&(amp|quot|apos|lt|gt|nbsp);/g, (_, key) => ({ amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " }[key] ?? ""))
+  .replace(/&(amp|quot|apos|lt|gt|nbsp);/g, (_, key: string) => (({ amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: "\u00a0" } as Record<string, string>)[key] ?? ""))
   .replace(/\s+/g, " ").trim()
 
 export const isJMChallenge = (html: string): boolean => (

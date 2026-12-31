@@ -1,6 +1,6 @@
 import { Button, HStack, Image, Spacer, Text, VStack, useColorScheme } from "scripting"
-import { player } from "../../class/player"
-import { usePlayerState } from "../../class/player_state"
+import { player } from "../../app/player"
+import { usePlayerState } from "../../app/player"
 import { ACCENT } from "../../class/theme"
 
 /**

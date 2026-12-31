@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict');
-const ts=require(process.env.TS_COMPILER||'typescript'),root=path.resolve(__dirname,'../JMComic');
+const ts=require(process.env.TS_COMPILER||'typescript'),root=path.resolve(__dirname,'..');
 const chapters=[{id:'3',order:3,title:'Three'},{id:'2',order:2,title:'Two'},{id:'1',order:1,title:'One'}].map(c=>({...c,updatedAt:''}));
 const makePages=(id,count=2)=>Array.from({length:count},(_,index)=>index).map(index=>({id:id+'_'+index,index,loadLocalFile:async()=>'/decoded/'+id+index+'.png'}));
 function evaluate(file,requireMock,context={}){const m={exports:{}};const js=ts.transpileModule(fs.readFileSync(path.join(root,file),'utf8'),{fileName:file,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React}}).outputText;vm.runInNewContext('(function(require,module,exports){'+js+'})',context)(requireMock,m,m.exports);return m.exports;}
@@ -34,7 +34,7 @@ const {ReaderPreloader}=evaluate('features/reader/reader-preloader.ts',()=>pageQ
   },{get:(obj,k)=>k in obj?obj[k]:String(k)});
   const DeferredPageImage=()=>{};
   const context={Date,Promise,console,setTimeout:(fn,delay)=>{timers.push({fn,delay,cancelled:false});return timers.length},clearTimeout:id=>{if(timers[id-1])timers[id-1].cancelled=true},React:{createElement:(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity)})}};
-  const mocks=id=>id==='scripting'?native:id==='./chapter-stream'?{ChapterStream}:id==='./reader-preloader'?{ReaderPreloader}:id==='./deferred-page-image'?{DeferredPageImage}:id==='../../online-storage'?{buildOnlineReaderProgressKey:i=>i.chapterId,getOnlineChapterProgress:()=>({lastPage,totalPages:2,lastReadAt:100}),pushOnlineReadingHistory:r=>snapshots.push(r)}:id==='../../library-storage'?{saveProgressData:(...args)=>{if(saveFails)throw new Error('Storage unavailable');saved.push(args)}}:id==='../../jm-account'?{recordJMAccountReading:async id=>reads.push(id)}:{};
+  const mocks=id=>id==='scripting'?native:id==='./chapter-stream'?{ChapterStream}:id==='./reader-preloader'?{ReaderPreloader}:id==='./deferred-page-image'?{DeferredPageImage}:id==='../../services/reader-progress'?{readChapterProgress:()=>({lastPage,totalPages:2,lastReadAt:100}),saveReaderSnapshot:(online,identity,chapterTitle,local,total)=>{if(saveFails)throw new Error('Storage unavailable');saved.push([identity.chapterId,local,total]);snapshots.push({...online,...identity,chapterTitle,progressText:local>=total-1?'已读完':`读到 ${local+1}/${total}`})},recordReading:async id=>reads.push(id)}:{};
   const {ComicReaderView}=evaluate('features/reader/comic-reader-view.tsx',mocks,context);
   const props={fileName:'Mock',initialPages:makePages('1',pageCount),onlineProgress:{sourceId:'zh.jmcomic',comicId:'42',chapterId:'1',chapterOrder:1,comicTitle:'Mock',chapterTitle:'One',host:'go2778'},chapters:chapterList,selectedChapter:chapters[2],loadChapterPages:async c=>makePages(c.id)};
   const render=()=>{cursor=0;return ComicReaderView(props)};

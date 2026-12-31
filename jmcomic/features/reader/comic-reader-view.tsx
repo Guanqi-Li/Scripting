@@ -5,9 +5,8 @@ import {
 import { DeferredPageImage } from "./deferred-page-image"
 import { ChapterStream, ChapterSegment } from "./chapter-stream"
 import { ReaderPreloader } from "./reader-preloader"
-import { buildOnlineReaderProgressKey, getOnlineChapterProgress, pushOnlineReadingHistory } from "../../online-storage"
-import { saveProgressData } from "../../library-storage"
-import { recordJMAccountReading } from "../../jm-account"
+import { readChapterProgress, saveReaderSnapshot, recordReading } from "../../services/reader-progress"
+import { ChapterDirectory } from "./chapter-directory"
 import type { OnlineChapter, PageItem, ReaderOnlineProgress } from "../../types"
 
 export type ReaderProps = {
@@ -20,15 +19,6 @@ export type ReaderProps = {
   chapters: OnlineChapter[]
   selectedChapter: OnlineChapter
   loadChapterPages: (chapter: OnlineChapter) => Promise<PageItem[]>
-}
-
-function ChapterDirectory(props: { chapters: OnlineChapter[]; current: string; onChoose: (chapter: OnlineChapter) => Promise<void> }) {
-  const dismiss = Navigation.useDismiss()
-  return <List navigationTitle="目录" listStyle="insetGroup" toolbar={{ cancellationAction: <Button title="关闭" action={dismiss} /> }}>
-    <Section>{props.chapters.map(chapter => <Button key={chapter.id} title={chapter.title}
-      systemImage={chapter.id === props.current ? "book.fill" : "book"}
-      action={() => { Promise.resolve(dismiss()).then(() => props.onChoose(chapter)).catch(() => {}) }} />)}</Section>
-  </List>
 }
 
 export function ComicReaderView(props: ReaderProps) {
@@ -47,7 +37,7 @@ export function ComicReaderView(props: ReaderProps) {
   const historyWarning = useObservable("")
   const initialIndex = useRef<number | null>(null)
   if (initialIndex.current === null) {
-    const progress = getOnlineChapterProgress({ sourceId: props.onlineProgress.sourceId || "zh.jmcomic",
+    const progress = readChapterProgress({ sourceId: props.onlineProgress.sourceId || "zh.jmcomic",
       comicId: props.onlineProgress.comicId, chapterId: props.selectedChapter.id, chapterOrder: props.selectedChapter.order })
     initialIndex.current = progress.lastPage > 0 && progress.lastPage < props.initialPages.length ? progress.lastPage : 0
   }
@@ -69,10 +59,7 @@ export function ComicReaderView(props: ReaderProps) {
     const local = Math.max(0, Math.min(segment.count - 1, globalPage - segment.start))
     const identity = { sourceId: props.onlineProgress.sourceId || "zh.jmcomic", comicId: props.onlineProgress.comicId,
       chapterId: segment.chapter.id, chapterOrder: segment.chapter.order }
-    const timestamp = Date.now()
-    saveProgressData(buildOnlineReaderProgressKey(identity), local, segment.count, timestamp)
-    pushOnlineReadingHistory({ ...props.onlineProgress, ...identity, chapterTitle: segment.chapter.title,
-      progressText: local >= segment.count - 1 ? "已读完" : `读到 ${local + 1}/${segment.count}`, lastReadAt: timestamp })
+    saveReaderSnapshot(props.onlineProgress, identity, segment.chapter.title, local, segment.count)
     props.onProgressUpdate?.()
   }
   const saveConfirmed = (): void => {
@@ -108,7 +95,7 @@ export function ComicReaderView(props: ReaderProps) {
     saveTimer.current = setTimeout(saveConfirmed, 800)
     if (!seenChapters.current.has(segment.chapter.id)) {
       seenChapters.current.add(segment.chapter.id)
-      recordJMAccountReading(segment.chapter.id).catch(e => {
+      recordReading(segment.chapter.id).catch(e => {
         if (alive.current) historyWarning.setValue(e instanceof Error ? e.message : "观看历史同步失败")
       })
     }
@@ -240,12 +227,12 @@ export function ComicReaderView(props: ReaderProps) {
 
   return <ZStack frame={{ maxWidth: "infinity", maxHeight: "infinity" }} background={{ style: "black", shape: "rect" }}
     statusBarHidden persistentSystemOverlays="hidden" toolbarVisibility="hidden">
-    <GeometryReader key="reader-viewport" ignoresSafeArea={{ regions: "container", edges: "all" }}>{geometry =>
+    <GeometryReader key="reader-viewport" ignoresSafeArea={{ regions: "container", edges: "all" }}>{(geometry: any) =>
       <ScrollView key="reader-scroll" background={{ style: "black", shape: "rect" }}
         scrollPosition={{ value: position, anchor: "top" }}
-        onScrollTargetVisibilityChange={{ idType: "string", threshold: 0, onChanged: ids => {
+        onScrollTargetVisibilityChange={{ idType: "string", threshold: 0, onChanged: (ids: any) => {
           if (!alive.current) return
-          visibleTargets.current = new Set(ids.filter((id): id is string => typeof id === "string"))
+          visibleTargets.current = new Set(ids.filter((id: unknown): id is string => typeof id === "string"))
           syncVisiblePage()
           maybeAppend()
         } }}

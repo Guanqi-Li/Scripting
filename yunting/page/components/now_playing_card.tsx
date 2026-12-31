@@ -8,11 +8,11 @@ import {
   ZStack,
   useColorScheme,
 } from "scripting"
-import { favorites, useFavorite } from "../../class/favorites"
+import { favorites, useFavorite } from "../../app/library"
 import { isVipTrack } from "../../class/models"
-import { nextPlayMode, playModeIcon } from "../../class/play_mode"
-import { player } from "../../class/player"
-import { usePlayerState } from "../../class/player_state"
+import { nextPlayMode, playModeIcon } from "../../app/player"
+import { player } from "../../app/player"
+import { usePlayerState } from "../../app/player"
 import { ACCENT, surfacePalette } from "../../class/theme"
 import { VipBadge } from "./vip_badge"
 

@@ -1,7 +1,7 @@
 import { Button, Group, HStack, Image, Spacer, Text, VStack, useState } from "scripting"
-import { personalFM, RoamingMode } from "../../class/personal_fm"
-import { neteaseAPI } from "../../class/netease/api"
-import { settings } from "../../class/settings"
+import { personalFM, RoamingMode } from "../../app/library"
+import { neteaseAPI } from "../../app/catalog"
+import { settings } from "../../app/system"
 import { ACCENT, SurfacePalette } from "../../class/theme"
 
 /**

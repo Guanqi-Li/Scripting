@@ -11,18 +11,18 @@ import {
   useEffect,
   useState,
 } from "scripting"
-import { favorites, useFavorite } from "../../class/favorites"
+import { favorites, useFavorite } from "../../app/library"
 import { formatTime } from "../../class/format"
 import { isVipTrack } from "../../class/models"
-import { nextPlayMode, playModeIcon } from "../../class/play_mode"
-import { player } from "../../class/player"
+import { nextPlayMode, playModeIcon } from "../../app/player"
+import { player } from "../../app/player"
 import {
   PlayerProgressProvider,
   usePlayerProgress,
   usePlayerState,
-} from "../../class/player_state"
+} from "../../app/player"
 import { ACCENT } from "../../class/theme"
-import { trackQuickActions } from "../../class/track_actions"
+import { trackQuickActions } from "../../app/library"
 import { InlineLyrics } from "./lyrics"
 import { QueueSheet } from "./queue"
 import { VipBadge } from "../components/vip_badge"

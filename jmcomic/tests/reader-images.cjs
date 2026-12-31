@@ -1,6 +1,6 @@
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), assert = require('node:assert/strict');
 const ts = require(process.env.TS_COMPILER || 'typescript');
-const file = path.resolve(__dirname, '../JMComic/features/reader/deferred-page-image.tsx');
+const file = path.resolve(__dirname, '../features/reader/deferred-page-image.tsx');
 const js = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
   fileName: file, compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React },
 }).outputText;

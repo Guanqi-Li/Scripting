@@ -1,115 +1,21 @@
+// UI (legacy path): catalog grid + cover rendering. Covers are
+// loaded through the domain CoverLoader contract; the queue/cache
+// implementation lives in services/cover-cache.
+
 import {
   Button, Image, LazyVGrid, ProgressView, Rectangle, RoundedRectangle, ScrollView, Text, VStack,
   useEffect, useObservable, useRef, useState, type GridItem, type ScrollGeometry,
 } from "scripting"
-import type { Catalog, Comic } from "./catalog"
+import type { CatalogEntry, Comic, CoverLoader } from "./domain/types"
+import { catalogDragGesture } from "./platform/runtime"
 
-export type CatalogEntry = { data?: Catalog; loading?: boolean; error?: string; needsLogin?: boolean }
-
-type CoverJob = {
-  url: string
-  subscribers: number
-  promise: Promise<UIImage | null>
-  finish: (image: UIImage | null) => void
-  started: boolean
-}
-
-export class CoverCache {
-  private readonly images = new Map<string, UIImage>()
-  private readonly jobs = new Map<string, CoverJob>()
-  private readonly waiting: CoverJob[] = []
-  private running = 0
-  private controller = new AbortController()
-
-  watch(url: string) {
-    const image = this.images.get(url)
-    if (image) {
-      this.images.delete(url)
-      this.images.set(url, image)
-      return { promise: Promise.resolve(image), release: () => {} }
-    }
-
-    let job = this.jobs.get(url)
-    if (!job) {
-      let finish: CoverJob["finish"] = () => {}
-      const promise = new Promise<UIImage | null>(resolve => { finish = resolve })
-      job = { url, subscribers: 0, promise, finish, started: false }
-      this.jobs.set(url, job)
-      this.waiting.push(job)
-    }
-    const watched = job
-    watched.subscribers++
-    this.pump()
-    return {
-      promise: watched.promise,
-      release: () => {
-        watched.subscribers--
-        if (watched.subscribers === 0 && !watched.started && this.jobs.get(url) === watched) {
-          this.jobs.delete(url)
-          const index = this.waiting.indexOf(watched)
-          if (index >= 0) this.waiting.splice(index, 1)
-          watched.finish(null)
-        }
-      },
-    }
-  }
-
-  clear() {
-    this.controller.abort()
-    this.controller = new AbortController()
-    for (const job of this.waiting) job.finish(null)
-    this.waiting.length = 0
-    this.jobs.clear()
-    this.images.clear()
-  }
-
-  private pump() {
-    while (this.running < 4 && this.waiting.length) {
-      const job = this.waiting.shift()!
-      job.started = true
-      this.running++
-      const { signal } = this.controller
-      void this.fetchCover(job.url, signal).then(image => {
-        if (this.jobs.get(job.url) === job) this.jobs.delete(job.url)
-        if (image && !signal.aborted) {
-          this.images.set(job.url, image)
-          if (this.images.size > 64) {
-            const oldest = this.images.keys().next().value
-            if (oldest !== undefined) this.images.delete(oldest)
-          }
-        }
-        job.finish(image)
-      }).finally(() => {
-        this.running--
-        this.pump()
-      })
-    }
-  }
-
-  private async fetchCover(url: string, signal: AbortSignal): Promise<UIImage | null> {
-    try {
-      const response = await fetch(url, {
-        headers: { "Cache-Control": "no-cache, no-store" },
-        timeout: 15,
-        signal,
-      })
-      if (!response.ok || signal.aborted) return null
-      const data = await response.data()
-      if (signal.aborted) return null
-      const image = UIImage.fromData(data)
-      if (!image || (image.width <= 360 && image.height <= 540)) return image
-      return image.preparingThumbnail({ width: 360, height: 540 }) ?? image
-    } catch {
-      return null
-    }
-  }
-}
+export type { CatalogEntry } from "./domain/types"
 
 const columns: GridItem[] = Array.from({ length: 3 }, () => ({
   size: { type: "flexible", min: 0 }, spacing: 10, alignment: "topLeading",
 }))
 
-export function ComicCover({ url, covers, width }: { url: string; covers: CoverCache; width?: number }) {
+export function ComicCover({ url, covers, width }: { url: string; covers: CoverLoader; width?: number }) {
   const [loaded, setLoaded] = useState<{ url: string; image: UIImage | null } | null>(null)
 
   useEffect(() => {
@@ -137,7 +43,7 @@ export function ComicCover({ url, covers, width }: { url: string; covers: CoverC
   )
 }
 
-function ComicCard({ book, covers, openBook }: { book: Comic; covers: CoverCache; openBook: (book: Comic) => void }) {
+function ComicCard({ book, covers, openBook }: { book: Comic; covers: CoverLoader; openBook: (book: Comic) => void }) {
   return (
     <Button buttonStyle="plain" action={() => openBook(book)}>
       <VStack alignment="leading" spacing={4} contentShape="rect">
@@ -157,7 +63,7 @@ function distanceFromBottom(geometry: ScrollGeometry): number {
 
 export function ComicGrid({ entry, covers, loadPage, openBook, initialPosition, savePosition, onInteraction, onLoginRequired }: {
   entry?: CatalogEntry
-  covers: CoverCache
+  covers: CoverLoader
   loadPage: () => void
   openBook: (book: Comic) => void
   initialPosition: string | null
@@ -192,10 +98,8 @@ export function ComicGrid({ entry, covers, loadPage, openBook, initialPosition, 
     <ScrollView
       scrollPosition={{ value: position, anchor: "top" }}
       scrollBounceBehavior="always"
-      simultaneousGesture={hasMore && typeof DragGesture === "function"
-        ? DragGesture({ minDistance: 3 }).onChanged(checkDrag).onEnded(checkDrag)
-        : undefined}
-      onScrollPhaseChange={(previous, next, { geometry }) => {
+      simultaneousGesture={hasMore ? catalogDragGesture(checkDrag) : undefined}
+      onScrollPhaseChange={(previous: any, next: any, { geometry }: any) => {
         const state = scroll.current
         state.distance = distanceFromBottom(geometry)
         if (next === "tracking" || (next === "interacting" && previous !== "tracking") || next === "animating") {
@@ -211,7 +115,7 @@ export function ComicGrid({ entry, covers, loadPage, openBook, initialPosition, 
       }}
       onScrollGeometryChange={{
         of: "geometry",
-        onChanged: (_, geometry) => {
+        onChanged: (_: any, geometry: any) => {
           scroll.current.distance = distanceFromBottom(geometry)
           loadIfAtBottom(scroll.current.distance <= 3)
         },
@@ -244,7 +148,7 @@ export function ComicGrid({ entry, covers, loadPage, openBook, initialPosition, 
           accessibilityHidden
           onScrollVisibilityChange={{
             threshold: 0.75,
-            onChanged: visible => {
+            onChanged: (visible: boolean) => {
               scroll.current.footerVisible = visible
               loadIfAtBottom(visible)
             },

@@ -1,6 +1,6 @@
 import { Navigation, Script } from "scripting"
-import { bootstrapMeloX } from "./class/app_bootstrap"
-import { player } from "./class/player"
+import { bootstrapMeloX } from "./app/system"
+import { player } from "./app/player"
 import { HomePage } from "./page/index"
 
 async function main() {

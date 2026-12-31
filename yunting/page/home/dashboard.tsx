@@ -17,7 +17,7 @@ import {
   useRef,
   useState,
 } from "scripting"
-import { bootstrapMeloX } from "../../class/app_bootstrap"
+import { bootstrapMeloX } from "../../app/system"
 import {
   HOME_SLOT_KIND_ORDER,
   HOME_SLOT_LABELS,
@@ -27,12 +27,12 @@ import {
   loadHomeSlot,
   readHomeSlotConfig,
   writeHomeSlotConfig,
-} from "../../class/home_slot"
+} from "../../app/library"
 import { isVipTrack, Track } from "../../class/models"
-import { refreshProfile } from "../../class/netease/auth"
-import { player } from "../../class/player"
-import { PlayerStateProvider } from "../../class/player_state"
-import { settings } from "../../class/settings"
+import { refreshProfile } from "../../app/catalog"
+import { player } from "../../app/player"
+import { PlayerStateProvider } from "../../app/player"
+import { settings } from "../../app/system"
 import { ACCENT, SurfacePalette, surfacePalette } from "../../class/theme"
 import { ErrorView } from "../components/error_view"
 import { IntelligenceRow } from "../components/intelligence_row"

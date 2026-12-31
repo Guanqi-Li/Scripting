@@ -6,17 +6,17 @@ import {
   useEffect,
   useState,
 } from "scripting"
-import { database } from "../../class/database"
-import { favorites } from "../../class/favorites"
+import { database } from "../../app/library"
+import { favorites } from "../../app/library"
 import { Track } from "../../class/models"
-import { player } from "../../class/player"
+import { player } from "../../app/player"
 import { ACCENT } from "../../class/theme"
 import {
   addToPlaylistMenu,
   downloadTrackWithFeedback,
   enqueueTrackAsNext,
   trackQuickActions,
-} from "../../class/track_actions"
+} from "../../app/library"
 import { TrackRow } from "../components/track_row"
 import { LoadingView } from "../components/loading_view"
 

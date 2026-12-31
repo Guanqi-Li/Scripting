@@ -1,6 +1,6 @@
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), assert = require('node:assert/strict');
 const ts = require(process.env.TS_COMPILER || 'typescript');
-const root = path.resolve(__dirname, '../JMComic');
+const root = path.resolve(__dirname, '..');
 const cache = new Map(), saved = new Map();
 let requests = [], queue = [], browserOpened = 0, imageRequests = 0;
 const native = { fetch: async (url, options) => {
@@ -31,7 +31,7 @@ function load(name) {
 const loggedIn = '<a href="/logout">Logout</a>';
 const card = (kind, id, title) => `<div id="${kind}_album_${id}" class="list-col"><a href="/album/${id}/"><img src="/media/albums/${id}.jpg"><div class="video-title">${title}</div></a></div>`;
 (async () => {
-  for (const file of fs.readdirSync(root, { recursive: true }).filter(file => /\.tsx?$/.test(file))) {
+  for (const file of fs.readdirSync(root, { recursive: true }).filter(file => /\.tsx?$/.test(file) && !file.startsWith('node_modules/') && !file.startsWith('dist/'))) {
     const result = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), { fileName: file, reportDiagnostics: true, compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React } });
     assert.equal(result.diagnostics?.filter(d => d.category === ts.DiagnosticCategory.Error).length, 0, file);
   }

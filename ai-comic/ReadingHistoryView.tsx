@@ -1,20 +1,20 @@
 import { Button, Divider, HStack, LazyVStack, ScrollView, Text, VStack } from "scripting"
-import { ComicCover, type CoverCache } from "./ComicGrid"
-import type { Comic } from "./catalog"
-import { chapterLabel, type ReadingRecord } from "./reading-history"
+import { ComicCover } from "./ComicGrid"
+import type { Comic, CoverLoader, ReadingRecord } from "./domain/types"
+import { chapterLabel } from "./domain/format"
 
 export function ReadingHistoryView({ records, error, retry, covers, openBook, onInteraction }: {
   records: ReadingRecord[]
   error: string
   retry: () => void
-  covers: CoverCache
+  covers: CoverLoader
   openBook: (book: Comic) => void
   onInteraction: () => void
 }) {
   return (
     <ScrollView
       scrollBounceBehavior="always"
-      onScrollPhaseChange={(_, phase) => { if (phase === "interacting") onInteraction() }}
+      onScrollPhaseChange={(_: any, phase: any) => { if (phase === "interacting") onInteraction() }}
     >
       <LazyVStack alignment="leading" spacing={0} padding={{ horizontal: 16, bottom: 80 }}>
         {error ? <VStack alignment="leading" spacing={6}>

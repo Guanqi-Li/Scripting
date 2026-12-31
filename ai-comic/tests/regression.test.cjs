@@ -17,13 +17,38 @@ function transpile(file) {
   return outputText
 }
 function load(file, dependencies = {}, globals = {}) {
-  const exports = {}
-  vm.runInNewContext(transpile(file), {
-    exports, URL, AbortController, Error, setTimeout, clearTimeout,
-    require: name => name.includes('jsx-runtime') ? { jsx: node, jsxs: node } : dependencies[name] ?? {},
-    ...globals,
-  })
-  return exports
+  // Recursive loader: relative imports resolve to real source files
+  // (so layered modules load as in the app), while explicit
+  // dependency overrides win by specifier or by resolved module path.
+  const cache = new Map()
+  const stripExtension = name => name.replace(/\.tsx?$/, '')
+  const overrideFor = (specifier, resolved) => {
+    for (const key of [specifier, resolved, stripExtension(resolved), './' + stripExtension(resolved)]) {
+      if (key in dependencies) return dependencies[key]
+    }
+    return undefined
+  }
+  function loadFile(rel) {
+    if (cache.has(rel)) return cache.get(rel)
+    const exports = {}
+    cache.set(rel, exports)
+    vm.runInNewContext(transpile(rel), {
+      exports, URL, AbortController, Error, setTimeout, clearTimeout,
+      require: name => {
+        if (name.includes('jsx-runtime')) return { jsx: node, jsxs: node }
+        if (!name.startsWith('.')) return dependencies[name] ?? {}
+        const base = path.posix.normalize(path.posix.join(path.posix.dirname(rel), name))
+        const resolved = [base + '.ts', base + '.tsx', base + '/index.ts', base + '/index.tsx', base]
+          .find(candidate => fs.existsSync(path.join(root, candidate)))
+        const override = overrideFor(name, resolved ?? base)
+        if (override !== undefined) return override
+        return resolved ? loadFile(resolved) : {}
+      },
+      ...globals,
+    })
+    return exports
+  }
+  return loadFile(file)
 }
 
 const signal = () => new AbortController().signal
@@ -34,7 +59,11 @@ const second = { id: 2, title: '第二话', number: 2 }
 test('entry exists and all script files compile', () => {
   const metadata = JSON.parse(fs.readFileSync(path.join(root, 'script.json'), 'utf8'))
   assert.ok(fs.existsSync(path.join(root, metadata.entry)))
-  for (const file of fs.readdirSync(root).filter(file => /\.tsx?$/.test(file))) transpile(file)
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
+    entry.isDirectory()
+      ? entry.name === 'tests' || entry.name === 'node_modules' ? [] : walk(path.join(dir, entry.name))
+      : /\.tsx?$/.test(entry.name) ? [path.relative(root, path.join(dir, entry.name))] : [])
+  for (const file of walk(root)) transpile(file)
 })
 
 test('home recovers its initial category request and preserves the loaded grid when navigating', async () => {
@@ -83,7 +112,7 @@ test('home recovers its initial category request and preserves the loaded grid w
     },
   }, { setTimeout: callback => callback() })
   const render = (component, state) => { hooks = state; cursor = 0; return component.type(component.props) }
-  const main = () => render(root, mainHooks).props.children.props
+  const main = () => render(render(root, mainHooks), mainHooks).props.children.props
   const nav = props => render(props.overlay.content, navHooks).props.children
   const grid = props => props.children.props.children[0].props.children[2]
   const launch = main()
@@ -149,10 +178,11 @@ test('login uses two regular text fields and tapping blank space only hides the 
   }
   ui.useRef = current => ({ current })
   ui.useEffect = () => {}
-  const { ProfileView } = load('ProfileView.tsx', { scripting: ui }, { Keyboard: { hide() { hidden++ } } })
+  const { Profile } = load('app/Profile.tsx', { scripting: ui }, { Keyboard: { hide() { hidden++ } } })
   function page() {
     cursor = 0
-    return ProfileView({ onInteraction: () => { dismissed++ } }).props.children({ size: { height: 500 } }).props
+    const element = Profile({ onInteraction: () => { dismissed++ } })
+    return element.type(element.props).props.children({ size: { height: 500 } }).props
   }
   function textFields(view) {
     if (Array.isArray(view)) return view.flatMap(textFields)
@@ -424,7 +454,7 @@ test('valid rows survive malformed data and image numbering is stable', async ()
 })
 
 test('directory index exposes missing neighbors and accepts a single-page repair', async () => {
-  const directory = load('ChapterDirectoryView.tsx', { './catalog': { fetchChapterPage: async (_, page) => ({
+  const directory = load('services/chapter-directory.ts', { './catalog': { fetchChapterPage: async (_, page) => ({
     totalPage: 3, chapters: [{ id: page, title: String(page), number: page }],
   }) } })
   const cache = new Map()
@@ -442,7 +472,7 @@ test('the detail and reader directories share an automatic full load and retry o
   const batch = new Promise(resolve => { allowPages = resolve })
   let fail = true
   const requests = []
-  const directory = load('ChapterDirectoryView.tsx', { './catalog': {
+  const directory = load('services/chapter-directory.ts', { './catalog': {
     fetchChapterPage: async (_, page) => {
       requests.push(page)
       if (page > 1) await batch
@@ -484,8 +514,9 @@ test('a 33-chapter directory publishes the whole list without showing page one o
     const index = cursor++
     return index in state ? state[index] : state[index] = initial
   }
-  const { ChapterDirectoryView } = load('ChapterDirectoryView.tsx', {
+  const { ChapterDirectory } = load('app/ChapterDirectory.tsx', {
     scripting: {
+      Button: 'Button', Divider: 'Divider', HStack: 'HStack', LazyVStack: 'LazyVStack',
       Text: 'Text', ProgressView: 'ProgressView', VStack: 'VStack',
       useState(initial) { const entry = slot({ value: initial }); return [entry.value, value => { entry.value = value }] },
       useEffect(effect) { effects.push(effect) },
@@ -506,7 +537,8 @@ test('a 33-chapter directory publishes the whole list without showing page one o
   const cache = new Map()
   function view() {
     cursor = 0
-    return ChapterDirectoryView({ bookID: 7, cache, openChapter() {} }).props.children[1]
+    const element = ChapterDirectory({ bookID: 7, cache, openChapter() {} })
+    return element.type(element.props).props.children[1]
   }
   assert.equal(view().type, 'ProgressView')
   const [publish, mount] = effects
@@ -680,7 +712,7 @@ test('image diagnostics distinguish queue time, download time, and native image 
 
 test('cover queue is capped and discards pending work for an unseen cover', async () => {
   const jobs = []
-  const { CoverCache } = load('ComicGrid.tsx', {}, {
+  const { CoverCache } = load('services/cover-cache.ts', {}, {
     fetch: url => new Promise(resolve => jobs.push({ url, resolve })),
     UIImage: { fromData: () => ({ width: 100, height: 150 }) },
   })
@@ -731,7 +763,7 @@ function mountReader({ initialPage = 1, failure } = {}) {
   }
   class ApiError extends Error {}
   const { ChapterReader } = load('ChapterReader.tsx', {
-    scripting: ui, './reader-cache': { ReaderRequests }, './request': { ApiError, isTransientRequestError: () => false },
+    scripting: ui, 'services/reader-requests': { ReaderRequests }, './request': { ApiError, isTransientRequestError: () => false },
     './reading-history': { saveReadingRecord: record => saved.push(record), chapterLabel: chapter => chapter.title },
   })
   const images = Array.from({ length: 12 }, (_, i) => '/' + (i + 1))
@@ -740,9 +772,10 @@ function mountReader({ initialPage = 1, failure } = {}) {
     cursor = 0
     activeHooks = hooks
     props.length = 0
-    return ChapterReader({ book, chapter: first, initialPage, opening: { data: { chapter: first, images } },
+    const element = ChapterReader({ book, chapter: first, initialPage, opening: { data: { chapter: first, images } },
       cache, directoryCache: new Map(), getAdjacent: chapter => chapter.id === 1 ? second : undefined,
       getMissingPage: () => undefined, reloadDirectoryPage: async () => {} })
+    return element.type(element.props)
   }
   view()
   cleanup = props[0]()

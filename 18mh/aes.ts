@@ -203,6 +203,7 @@ export async function decodeSiteImageNative(url: string, bytes: Uint8Array): Pro
         final(): Uint8Array
       }
     }
+    if (!crypto) return null
     const isBnc = /\.bnc(\?|$)/i.test(url)
     const decipher = isBnc
       ? crypto.createDecipheriv("aes-128-ecb", asciiBytes("525202f9149e061d"), null)

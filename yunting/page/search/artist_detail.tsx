@@ -11,17 +11,17 @@ import {
   useState,
 } from "scripting"
 import { Track, trackFromNetease } from "../../class/models"
-import { neteaseAPI } from "../../class/netease/api"
+import { neteaseAPI } from "../../app/catalog"
 import { NeteaseAlbum, NeteaseArtist } from "../../class/netease/types"
-import { player } from "../../class/player"
+import { player } from "../../app/player"
 import { ACCENT } from "../../class/theme"
-import { favorites } from "../../class/favorites"
+import { favorites } from "../../app/library"
 import {
   addToPlaylistMenu,
   downloadTrackWithFeedback,
   enqueueTrackAsNext,
   trackQuickActions,
-} from "../../class/track_actions"
+} from "../../app/library"
 import { AlbumDetailPage } from "../discover/album_detail"
 import { TrackRow } from "../components/track_row"
 import { LoadingView } from "../components/loading_view"

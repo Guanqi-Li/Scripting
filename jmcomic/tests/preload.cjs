@@ -1,6 +1,6 @@
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), assert = require('node:assert/strict');
 const ts = require(process.env.TS_COMPILER || 'typescript');
-const root = path.resolve(__dirname, '../JMComic'), modules = new Map();
+const root = path.resolve(__dirname, '..'), modules = new Map();
 function load(name) {
   const file = path.resolve(root, name + '.ts');
   if (modules.has(file)) return modules.get(file).exports;

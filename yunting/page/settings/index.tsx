@@ -17,10 +17,10 @@ import {
   useRef,
   useState,
 } from "scripting"
-import { database } from "../../class/database"
-import { fileManager } from "../../class/file_manager"
-import { lyricsActivity } from "../../class/lyrics_activity"
-import { player } from "../../class/player"
+import { database } from "../../app/library"
+import { fileManager } from "../../app/system"
+import { lyricsActivity } from "../../app/system"
+import { player } from "../../app/player"
 import {
   loginWithWebView,
   logout,
@@ -28,9 +28,9 @@ import {
   refreshProfile,
   saveCookieManually,
   validateLoginSession,
-} from "../../class/netease/auth"
+} from "../../app/catalog"
 import { MusicQuality } from "../../class/netease/types"
-import { LyricsMotionMode, settings, StorageLocation } from "../../class/settings"
+import { LyricsMotionMode, settings, StorageLocation } from "../../app/system"
 import { ACCENT } from "../../class/theme"
 
 const DEVELOPER_TELEGRAM = "https://t.me/me888888888888"

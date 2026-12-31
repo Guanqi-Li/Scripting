@@ -1,56 +1,26 @@
-import { Button, Divider, GeometryReader, HStack, Image, Rectangle, ScrollView, Text, TextField, VStack, useEffect, useRef, useState } from "scripting"
-import { readLogin, signIn } from "./login"
+// UI (legacy path): login form rendering only. Restore/sign-in flow
+// lives in app/use-profile-controller; credentials stay in login service.
 
-export function ProfileView({ onInteraction, onSignedIn }: { onInteraction: () => void; onSignedIn?: () => void }) {
-  const [account, setAccount] = useState("")
-  const [password, setPassword] = useState("")
-  const [loggedIn, setLoggedIn] = useState(false)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState("")
-  const request = useRef<AbortController | null>(null)
+import { Button, Divider, GeometryReader, HStack, Image, Rectangle, ScrollView, Text, TextField, VStack } from "scripting"
 
-  useEffect(() => {
-    try {
-      const saved = readLogin()
-      if (saved) {
-        setAccount(saved.username)
-        setPassword(saved.password)
-        setLoggedIn(true)
-      }
-    } catch {
-      setError("无法读取本机登录信息。")
-    }
-    return () => { request.current?.abort() }
-  }, [])
+export type ProfileViewProps = {
+  account: string
+  password: string
+  loggedIn: boolean
+  pending: boolean
+  error: string
+  canSignIn: boolean
+  setAccount: (value: string) => void
+  setPassword: (value: string) => void
+  submit: () => void
+  dismissKeyboard: () => void
+  onInteraction: () => void
+}
 
-  const canSignIn = !pending && account.trim() !== "" && password !== ""
-
-  async function submit() {
-    if (!canSignIn || request.current) return
-    const controller = new AbortController()
-    request.current = controller
-    setPending(true)
-    setError("")
-    onInteraction()
-    dismissKeyboard()
-    try {
-      await signIn({ username: account.trim(), password }, controller.signal)
-      if (!controller.signal.aborted) {
-        setLoggedIn(true)
-        onSignedIn?.()
-      }
-    } catch (error) {
-      if (!controller.signal.aborted) setError(error instanceof Error ? error.message : "登录失败，请重试。")
-    } finally {
-      request.current = null
-      if (!controller.signal.aborted) setPending(false)
-    }
-  }
-
-  function dismissKeyboard() {
-    if (typeof Keyboard !== "undefined") Keyboard.hide()
-  }
-
+export function ProfileView({
+  account, password, loggedIn, pending, error, canSignIn,
+  setAccount, setPassword, submit, dismissKeyboard, onInteraction,
+}: ProfileViewProps) {
   const fields = [
     { title: "账号", icon: "person", value: account, onChanged: setAccount },
     { title: "密码", icon: "key", value: password, onChanged: setPassword },
@@ -58,11 +28,11 @@ export function ProfileView({ onInteraction, onSignedIn }: { onInteraction: () =
 
   return (
     <GeometryReader>
-      {({ size }) => (
+      {({ size }: any) => (
         <ScrollView
           scrollDismissesKeyboard="immediately"
           scrollBounceBehavior="always"
-          onScrollPhaseChange={(_, phase) => {
+          onScrollPhaseChange={(_: any, phase: any) => {
             if (phase !== "interacting") return
             onInteraction()
             dismissKeyboard()

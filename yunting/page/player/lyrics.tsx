@@ -1,8 +1,8 @@
 import { Button, Group, HStack, Spacer, Text, VStack, useEffect, useRef, useState } from "scripting"
 import { currentLyricIndex } from "../../class/netease/lyrics"
 import { LyricLine } from "../../class/netease/types"
-import { player } from "../../class/player"
-import { settings } from "../../class/settings"
+import { player } from "../../app/player"
+import { settings } from "../../app/system"
 import { LyricSelectionSheet } from "./lyric_share"
 import {
   SynchronizedLyricCanvas,

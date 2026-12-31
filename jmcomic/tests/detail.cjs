@@ -1,13 +1,29 @@
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), assert = require('node:assert/strict');
 const ts = require(process.env.TS_COMPILER || 'typescript');
-const root = path.resolve(__dirname, '../JMComic');
+const root = path.resolve(__dirname, '..');
 function evaluate(file, requireMock, context = {}) {
-  const module = { exports: {} };
-  const js = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), {
-    fileName: file, compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React },
-  }).outputText;
-  vm.runInNewContext('(function(require,module,exports){' + js + '})', context)(requireMock, module, module.exports);
-  return module.exports;
+  // Recursive loader: relative imports load for real (app/ui/domain split),
+  // requireMock still wins for scripting and stubbed modules.
+  const cache = new Map();
+  const ctx = vm.createContext(context);
+  function load(rel) {
+    const base = path.resolve(root, rel);
+    const found = ['.ts', '.tsx'].map(ext => base + ext).find(f => fs.existsSync(f)) || (fs.existsSync(base) ? base : null);
+    if (!found) return {};
+    if (cache.has(found)) return cache.get(found).exports;
+    const module = { exports: {} }; cache.set(found, module);
+    const js = ts.transpileModule(fs.readFileSync(found, 'utf8'), {
+      fileName: found, compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.React },
+    }).outputText;
+    vm.runInContext('(function(require,module,exports){' + js + '})', ctx)(id => {
+      const mocked = requireMock(id);
+      if (mocked && Object.keys(mocked).length) return mocked;
+      if (!id.startsWith('.')) return mocked;
+      return load(path.relative(root, path.resolve(path.dirname(found), id)));
+    }, module, module.exports);
+    return module.exports;
+  }
+  return load(file.replace(/\.tsx?$/, ''));
 }
 const { getOnlineContinueChapter } = evaluate('online-progress.ts', () => ({}));
 const chapters = [3, 2, 1].map(order => ({ id: String(order), order, title: `Chapter ${order}`, updatedAt: '' }));
@@ -29,8 +45,8 @@ async function detailCase(list, progress = {}) {
   const content = () => {};
   const { OnlineComicDetailView } = evaluate('online-comic-detail-view.tsx', id => {
     if (id === 'scripting') return native;
-    if (id === './async-utils') return { mapWithConcurrency: (items, _limit, fn) => Promise.all(items.map(fn)) };
-    if (id === './design-v3/comic-detail-content') return { V3ComicDetailContent: content };
+    if (id.endsWith('async-utils')) return { mapWithConcurrency: (items, _limit, fn) => Promise.all(items.map(fn)) };
+    if (id.endsWith('design-v3/comic-detail-content')) return { V3ComicDetailContent: content };
     return {};
   }, { React: { createElement: (type, props, ...children) => ({ type, props, children }) } });
   const getProgress = identity => {

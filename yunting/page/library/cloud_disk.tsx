@@ -7,17 +7,17 @@ import {
   useState,
 } from "scripting"
 import { Track, trackFromNetease } from "../../class/models"
-import { neteaseAPI } from "../../class/netease/api"
-import { player } from "../../class/player"
-import { settings } from "../../class/settings"
+import { neteaseAPI } from "../../app/catalog"
+import { player } from "../../app/player"
+import { settings } from "../../app/system"
 import { ACCENT } from "../../class/theme"
-import { favorites } from "../../class/favorites"
+import { favorites } from "../../app/library"
 import {
   addToPlaylistMenu,
   downloadTrackWithFeedback,
   enqueueTrackAsNext,
   trackQuickActions,
-} from "../../class/track_actions"
+} from "../../app/library"
 import { TrackRow } from "../components/track_row"
 import { LoadingView } from "../components/loading_view"
 

@@ -7,8 +7,8 @@ import {
   useContext,
   useObservable,
 } from "scripting"
-import { player } from "../class/player"
-import { PlayerStateProvider } from "../class/player_state"
+import { player } from "../app/player"
+import { PlayerStateProvider } from "../app/player"
 import { ACCENT } from "../class/theme"
 import { MiniPlayer } from "./components/mini_player"
 import { DiscoverView } from "./discover"

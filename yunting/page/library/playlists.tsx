@@ -12,13 +12,13 @@ import {
   useRef,
   useState,
 } from "scripting"
-import { authStore } from "../../class/auth_store"
-import { database } from "../../class/database"
+import { authStore } from "../../app/system"
+import { database } from "../../app/library"
 import { PlaylistLocal } from "../../class/models"
-import { neteaseAPI } from "../../class/netease/api"
-import { promptReloginIfNeeded } from "../../class/netease/auth"
+import { neteaseAPI } from "../../app/catalog"
+import { promptReloginIfNeeded } from "../../app/catalog"
 import { NeteasePlaylist } from "../../class/netease/types"
-import { settings } from "../../class/settings"
+import { settings } from "../../app/system"
 import { ACCENT } from "../../class/theme"
 import { PlaylistDetailPage as CloudPlaylistDetailPage } from "../discover/playlist_detail"
 import { LocalPlaylistDetailPage } from "./playlist_detail"

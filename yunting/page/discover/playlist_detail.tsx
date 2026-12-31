@@ -13,18 +13,18 @@ import {
 } from "scripting"
 import { Track, trackFromNetease } from "../../class/models"
 import { formatPlayCount, shuffle } from "../../class/format"
-import { neteaseAPI } from "../../class/netease/api"
+import { neteaseAPI } from "../../app/catalog"
 import { NeteasePlaylist } from "../../class/netease/types"
-import { player } from "../../class/player"
-import { settings } from "../../class/settings"
+import { player } from "../../app/player"
+import { settings } from "../../app/system"
 import { ACCENT } from "../../class/theme"
-import { favorites } from "../../class/favorites"
+import { favorites } from "../../app/library"
 import {
   addToPlaylistMenu,
   downloadTrackWithFeedback,
   enqueueTrackAsNext,
   trackQuickActions,
-} from "../../class/track_actions"
+} from "../../app/library"
 import { TrackRow } from "../components/track_row"
 import { LoadingView } from "../components/loading_view"
 

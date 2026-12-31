@@ -1,6 +1,6 @@
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const ts = require(process.env.TS_COMPILER || 'typescript');
-const root = path.resolve(__dirname, '../JMComic');
+const root = path.resolve(__dirname, '..');
 function loader(globals = {}, native = {}, overrides = {}) {
   const cache = new Map();
   const context = vm.createContext({ Date, Promise, Error, console, setTimeout, clearTimeout, ...globals });

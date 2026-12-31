@@ -1,6 +1,6 @@
 # JMComic
 
-用于 Scripting 的私人漫画阅读脚本。当前版本 **4.2.8**。
+用于 Scripting 的私人漫画阅读脚本。当前版本 **4.2.9**。
 
 ## 远程导入
 
@@ -11,6 +11,54 @@ https://github.com/Guanqi-Li/Scripting/tree/main/jmcomic
 此地址直接读取 `jmcomic/` 内的源码。以后在 GitHub 修改该目录并提交到 main，即可在 Scripting 检查更新；不必重新下载压缩包。自动检查可在脚本设置中配置，例如每小时一次，并开启 App 的自动更新开关。
 
 直接修改源码后，源码导入地址立即对应新版本。
+
+## 目录结构（分层）
+
+按职责拆分：UI 只负责 UI，调度只负责调度，模块之间通过 props / 回调 / 返回值约定通信。
+
+```text
+index.tsx                 入口：只负责打开 App、报错
+app/
+  App.tsx                 组装：adapter、打开详情、相关搜索/集合容器
+  use-personal-controller.ts
+                          调度：书架刷新合并、登录、搜索代次、首页推荐、外观
+  use-account-list-controller.ts
+                          调度：收藏/历史分页与重试
+  use-comic-detail-controller.tsx
+                          调度：详情加载代次、收藏/喜欢、打开阅读器
+  use-related-search.ts   调度：相关/标签搜索
+ui/
+  PersonalAppView.tsx     三个 tab 纯渲染 + 回报意图
+  AccountListView.tsx / ComicDetailView.tsx / RelatedListView.tsx / ComicRows.tsx
+services/
+  jm-adapter.ts           组装 JM adapter（API + 账号/搜索回退）
+  image-cache.ts          在线图片缓存文件
+  reader-progress.ts      阅读器进度/历史/账号同步门面
+domain/
+  contracts.ts            详情页 props 约定（服务以回调注入）
+platform/
+  runtime.ts              Scripting 原生呈现/弹窗
+features/reader/          阅读器 feature 边界保持原地（视图、章节流、预加载、目录）
+design-v3/                归 ui：设计组件与 tokens
+```
+
+依赖方向（单向）：`index → app → ui / services`，`app → domain`，
+`services → domain / platform`，`ui → domain`（类型与纯函数）；
+UI 不直接发请求、不读写存储、不碰账号。阅读器 feature 只经
+`services/reader-progress` 门面碰进度存储与账号同步。
+
+既有平铺模块保留原路径（零删除），在 `tests/architecture.test.cjs` 中逐个归类：
+`jm-account` / `jm-request` / `jmcomic` / `jm-image` / `library-storage` /
+`online-storage` / `page-load-queue` / `theme` 归 services；
+`types` / `source-definitions` / `jm-account-parser` / `online-progress` /
+`pica-request` / `pica-reader-pages` / `async-utils` / `comic-ui-utils` /
+`reader-utils` 归 domain；`comic-design-system` / `read-settings-panel` /
+`design-v3/` 归 ui；`jm-personal-app` / `online-comic-detail-view` 是 app 容器
+（调度在 `app/use-*-controller`，渲染在 `ui/*View`）。
+
+改功能时先想清楚属于哪一层：样子排版 → `ui/`；流程（何时加载、重试、
+代次/竞态、选择规则）→ `app/`；请求/存储/图片/账号 → `services/`；
+数据结构与纯规则 → `domain/`。`npm test` 含架构守卫测试，防止代码堆回去。
 
 ## 功能
 
@@ -35,6 +83,10 @@ https://github.com/Guanqi-Li/Scripting/tree/main/jmcomic
 脚本基于用户提供的原始阅读脚本改造，保留原有 JM 请求与图片还原实现。网络可用性取决于 JMComic 网站、接口和当前网络。
 
 远程导入与更新行为参见 [Scripting 官方文档](https://scriptingapp.github.io/guide/Script/Script)。
+
+## 4.2.9
+
+- 架构分层重构（行为不变）：入口变薄，调度抽到 `app/use-*-controller`，页面改纯渲染 `ui/*View`，adapter 组装/图片缓存/阅读器进度收敛到 `services/`，详情 props 约定放 `domain/contracts`；既有平铺模块保留原路径并归类，新增架构守卫测试。修复合并目录后测试与 `tools/build.py` 的旧路径。
 
 ## 4.2.8
 
