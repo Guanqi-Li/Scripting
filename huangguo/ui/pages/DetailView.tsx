@@ -67,10 +67,10 @@ export function DetailView(props: DetailViewProps) {
     <ZStack alignment="top"
         frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
       <ZStack alignment="top"
-          ignoresSafeArea={{ regions: "container", edges: "top" }}
-          frame={{ width: portraitWidth(), height: 640 }}
+          offset={{ x: 0, y: -160 }}
+          frame={{ width: portraitWidth(), height: 800 }}
           mask={<Rectangle
-            frame={{ width: portraitWidth(), height: 640 }}
+            frame={{ width: portraitWidth(), height: 800 }}
             fill={{
               gradient: [
                 { color: "rgba(255,255,255,1)", location: 0 },
@@ -84,9 +84,9 @@ export function DetailView(props: DetailViewProps) {
             }} />}>
         <ZStack blur={30} opacity={0.9}>
           <RemoteImage url={detail?.cover || initial.cover}
-            width={portraitWidth()} height={640} loader={loader} />
+            width={portraitWidth()} height={800} loader={loader} />
         </ZStack>
-        <Rectangle frame={{ width: portraitWidth(), height: 640 }}
+        <Rectangle frame={{ width: portraitWidth(), height: 800 }}
           fill={{
             gradient: [
               { color: "rgba(0,0,0,0.30)", location: 0 },

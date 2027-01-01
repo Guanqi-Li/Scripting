@@ -83,7 +83,8 @@ export function TabShellView(props: TabShellViewProps) {
             imageUrl="https://huangguoai.com/static/web/images/logo-huangguo.png?v=20261226001"
             resizable frame={{ width: 92, height: 34 }} />
           <Spacer />
-          <Button title="退出" buttonStyle="glass"
+          <Button title="退出" buttonStyle="glass" tint="white"
+            buttonBorderShape="capsule" controlSize="large"
             action={props.onExit}
             accessibilityLabel="退出" />
         </HStack>
