@@ -51,7 +51,7 @@ export function ShelfView() {
   }
 
   const favoritesList = (
-    <ScrollView>
+    <ScrollView onAppear={() => setTab("favorites")}>
       <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: 14, bottom: 78 }}>
         {favorites.length === 0 ? (
           <EmptyCard text="还没有收藏，在详情页点星标收藏" />
@@ -71,7 +71,7 @@ export function ShelfView() {
   )
 
   const historyList = (
-    <ScrollView>
+    <ScrollView onAppear={() => setTab("history")}>
       <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: 14, bottom: 78 }}>
         {history.length === 0 ? (
           <EmptyCard text="还没有阅读记录，去主页挑一部吧" />
