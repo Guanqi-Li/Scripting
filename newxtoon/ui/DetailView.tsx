@@ -17,6 +17,7 @@ import {
   Text,
   VStack,
   ZStack,
+  useColorScheme,
   useEffect,
   useState,
 } from "scripting"
@@ -29,6 +30,8 @@ import { ReaderView } from "./ReaderView"
 
 export function DetailView({ comic }: { comic: Comic }) {
   const dismiss = Navigation.useDismiss()
+  const dark = useColorScheme() === "dark"
+  const groupedRgb = dark ? "0,0,0" : "242,242,247"
   const [chapters, setChapters] = useState<Chapter[]>([])
   const [loading, setLoading] = useState(true)
   const [completing, setCompleting] = useState(false)
@@ -134,7 +137,7 @@ export function DetailView({ comic }: { comic: Comic }) {
       navigationDestination={{
         isPresented: reading !== null,
         onChanged: (presented: boolean) => {
-          if (!presented) setReading(null)
+          if (!presented) { setReading(null); setReadIds(Library.readChapters(comic.id)) }
         },
         content: reading ? (
           <ReaderView
@@ -142,7 +145,7 @@ export function DetailView({ comic }: { comic: Comic }) {
             comic={comic}
             initialChapter={reading.chapter}
             initialPage={reading.page}
-            onClose={() => setReading(null)}
+            onClose={() => { setReading(null); setReadIds(Library.readChapters(comic.id)) }}
           />
         ) : (
           <VStack />
@@ -154,15 +157,15 @@ export function DetailView({ comic }: { comic: Comic }) {
           <ZStack alignment="topLeading" frame={{ maxWidth: "infinity", height: 360 }} allowsHitTesting={false}>
             <Image imageUrl={cover} resizable scaleToFill frame={{ maxWidth: "infinity", height: 360 }} clipShape="rect" blur={36} opacity={0.45} />
             <Rectangle frame={{ maxWidth: "infinity", height: 360 }} fill={{ gradient: [
-              { color: "rgba(242,242,247,0)", location: 0 },
-              { color: "rgba(242,242,247,0.25)", location: 0.5 },
-              { color: "rgba(242,242,247,0.85)", location: 0.78 },
-              { color: "rgba(242,242,247,1)", location: 0.9 },
-              { color: "rgba(242,242,247,1)", location: 1 },
+              { color: `rgba(${groupedRgb},0)`, location: 0 },
+              { color: `rgba(${groupedRgb},0.35)`, location: 0.45 },
+              { color: `rgba(${groupedRgb},1)`, location: 0.8 },
+              { color: `rgba(${groupedRgb},1)`, location: 0.9 },
+              { color: `rgba(${groupedRgb},1)`, location: 1 },
             ], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } }} />
           </ZStack>
         ) : null}
-      <VStack alignment="leading" spacing={16} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 32 }}>
+      <VStack alignment="leading" spacing={16} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 64 }}>
         <VStack
           alignment="leading"
           spacing={14}
@@ -205,7 +208,7 @@ export function DetailView({ comic }: { comic: Comic }) {
                 {lastEntry ? (
                   <Button
                     buttonStyle="borderedProminent"
-                    title={`▶ 继续阅读 · ${translateFixed(lastEntry.chapter.title).split(" ")[0]}`}
+                    title={`▶ 继续阅读 · ${translateFixed(lastEntry.chapter.title).match(/第\s*\d+\s*话/)?.[0] ?? translateFixed(lastEntry.chapter.title)}`}
                     action={() =>
                       setReading({ chapter: lastEntry.chapter, page: lastEntry.page ?? 0 })
                     }
@@ -352,6 +355,7 @@ export function DetailView({ comic }: { comic: Comic }) {
     <Rectangle
       fill="rgba(0,0,0,0.001)"
       frame={{ width: 24, maxHeight: "infinity" }}
+      padding={{ top: 130 }}
       ignoresSafeArea={{ regions: "container", edges: "top" }}
       onDragGesture={{
         minDistance: 12,

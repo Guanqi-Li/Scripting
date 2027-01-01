@@ -4,6 +4,7 @@
 import {
   Button,
   Divider,
+  DragGesture,
   HStack,
   Image,
   LazyVStack,
@@ -80,7 +81,9 @@ export function ReaderView({
       if (generation !== generationRef.current) return
       setSegments([segment])
       setCurrent({ chapter: segment.chapter, page: 0, total: segment.page.images.length })
-      Library.recordHistory(comic, segment.chapter, 0)
+      if (!(chapter.chapterId === initialChapter.chapterId && initialPage > 0 && !resumedRef.current)) {
+        Library.recordHistory(comic, segment.chapter, 0)
+      }
     } catch (e) {
       if (generation !== generationRef.current) return
       setError(e instanceof Error ? e.message : String(e))
@@ -194,7 +197,10 @@ export function ReaderView({
             <LazyVStack
               spacing={0}
               scrollTargetLayout
-              onTapGesture={() => setShowControls((v) => !v)}
+              onTapGesture={() => { if (showCatalog) { toggleCatalog(false) } else { setShowControls((v) => !v) } }}
+              simultaneousGesture={DragGesture({ minDistance: 30, coordinateSpace: "global" }).onEnded((details: { translation: { width: number; height: number } }) => {
+                if (Math.abs(details.translation.height) > 60) setShowControls(false)
+              })}
             >
               {loading ? (
                 <VStack
@@ -300,15 +306,11 @@ export function ReaderView({
               <Text font="subheadline" foregroundStyle="tertiaryLabel">上一章</Text>
             )}
             <Spacer />
-            <Text
-              font="subheadline"
-              foregroundStyle="label"
-              padding={{ horizontal: 18 }}
-              contentShape="rect"
-              onTapGesture={() => toggleCatalog(true)}
-            >
-              目录
-            </Text>
+            <Button buttonStyle="plain" action={() => toggleCatalog(true)}>
+              <Text font="subheadline" foregroundStyle="label" padding={{ horizontal: 18 }}>
+                目录
+              </Text>
+            </Button>
             <Spacer />
             {currentSegment?.page.next ? (
               <Button
@@ -330,7 +332,7 @@ export function ReaderView({
           isPresented: showCatalog,
           onChanged: (presented: boolean) => setShowCatalog(presented),
           content: (
-            <VStack alignment="leading" spacing={0} frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }} background="systemBackground">
+            <VStack alignment="leading" spacing={0} frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }} background="systemBackground" presentationDetents={["medium", "large"]} presentationDragIndicator="visible" presentationBackgroundInteraction={{ enabledUpThrough: "medium" }}>
               <HStack padding={{ horizontal: 16, top: 18, bottom: 12 }} frame={{ maxWidth: "infinity" }}>
                 <Text font="headline">目录</Text>
                 <Spacer />

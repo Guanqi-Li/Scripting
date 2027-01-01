@@ -47,7 +47,7 @@ export function TopGradient({
   const gradient = Array.from({ length: 25 }, (_, i) => {
     const t = i / 24
     const x = Math.min(1, Math.max(0, (t - 0.3) / 0.7))
-    const alpha = (dark ? 0.6 : 0.6) * (1 - x * x * (3 - 2 * x))
+    const alpha = 0.6 * (1 - x * x * (3 - 2 * x))
     return { color: `rgba(${base},${alpha.toFixed(3)})`, location: t }
   })
   return (

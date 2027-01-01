@@ -66,7 +66,7 @@ export function SearchView() {
 
   return (
     <RootShell title="搜索">
-    <ScrollView scrollDismissesKeyboard="interactively">
+    <ScrollView scrollDismissesKeyboard="immediately">
       <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 78 }} frame={{ maxWidth: "infinity", minHeight: 700, alignment: "topLeading" }} contentShape="rect" onTapGesture={hideKeyboard}>
         <HStack
           spacing={8}
