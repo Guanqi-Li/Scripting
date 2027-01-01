@@ -58,22 +58,16 @@ export function DetailView(props: DetailViewProps) {
       content: props.pushContent,
     }}
     toolbar={{
-      primaryAction: <Button buttonStyle="plain"
-        action={props.onExit}>
-        <Text font="subheadline" fontWeight="semibold"
-          foregroundStyle="white"
-          padding={{ horizontal: 16, vertical: 9 }}
-          glassEffect
-          contentShape="capsule">
-          退出
-        </Text>
-      </Button>,
+      // 系统原生工具栏按钮，只有一个；不要自绘玻璃框，
+      // 会和系统工具栏底座重叠成两个。
+      primaryAction: <Button title="退出" action={props.onExit} />,
     }}>
     {/* 最底层背景：整张封面铺满宽度、整体模糊，四周尤其
         下方羽化到纯黑，底部大约到选集区域；页面布局不变。 */}
     <ZStack alignment="top"
         frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
       <ZStack alignment="top"
+          ignoresSafeArea={{ regions: "container", edges: "top" }}
           frame={{ width: portraitWidth(), height: 640 }}
           mask={<Rectangle
             frame={{ width: portraitWidth(), height: 640 }}
