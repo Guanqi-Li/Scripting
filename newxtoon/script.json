@@ -1,0 +1,22 @@
+{
+  "contributors": [],
+  "permissions": null,
+  "runInApp": false,
+  "localizedNames": {
+    "zh": "New XTOON",
+    "en": "New XTOON"
+  },
+  "localizedDescriptions": {
+    "zh": "New XTOON 漫画：分类/搜索、完整目录正序、收藏、续读历史与长图阅读。",
+    "en": "New XTOON comics: categories, search, full ascending chapter list, favorites, history and reader."
+  },
+  "icon": "books.vertical",
+  "color": "rgba(0, 0, 0, 1.00)",
+  "intentInputTypes": [],
+  "description": "New XTOON 漫画：分类/搜索、完整目录正序、收藏、续读历史与长图阅读。",
+  "iconImage": null,
+  "entry": "index.tsx",
+  "author": null,
+  "name": "New XTOON",
+  "version": "1.0.0"
+}

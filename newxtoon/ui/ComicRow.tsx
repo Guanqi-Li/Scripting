@@ -1,0 +1,24 @@
+// ui/ComicRow.tsx — UI 层：只负责展示一行作品。
+
+import { HStack, Image, ProgressView, Text, VStack } from "scripting"
+import type { Comic } from "../domain/types"
+
+export function ComicRow({ comic }: { comic: Comic }) {
+  return (
+    <HStack spacing={12}>
+      {comic.cover ? (
+        <Image
+          imageUrl={comic.cover}
+          resizable
+          scaleToFit
+          frame={{ width: 52, height: 70 }}
+          placeholder={<ProgressView progressViewStyle="circular" />}
+        />
+      ) : null}
+      <VStack alignment="leading" spacing={4}>
+        <Text font="headline">{comic.title}</Text>
+        {comic.latest ? <Text font="caption">{comic.latest}</Text> : null}
+      </VStack>
+    </HStack>
+  )
+}
