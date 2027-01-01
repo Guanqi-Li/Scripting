@@ -1,6 +1,6 @@
-// ui/chrome.tsx — UI 层：根页面外壳。隐藏系统导航栏，顶部是一条实顶栏：
-// 栏内做模糊（ultraThinMaterial）+ 渐变罩色，渐变只在栏内部、不向下羽化；
-// 大标题靠左纯文字，× 退出靠右玻璃圆钮。内容从栏下面滑过，被模糊掉。
+// ui/chrome.tsx — UI 层：根页面外壳。隐藏系统导航栏，顶部是一条顶栏：
+// 只做透明度渐变（不加模糊），渐变在栏内部收尾、最底下一两个像素全透明；
+// 大标题靠左纯文字，× 退出靠右玻璃圆钮。内容从栏下面滑过。
 
 import {
   Button,
@@ -43,15 +43,12 @@ export function RootShell({
       >
         <Rectangle
           frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}
-          fill="ultraThinMaterial"
-        />
-        <Rectangle
-          frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}
           fill={{
             gradient: [
-              { color: `rgba(${base},0.55)`, location: 0 },
-              { color: `rgba(${base},0.25)`, location: 0.6 },
-              { color: `rgba(${base},0.08)`, location: 1 },
+              { color: `rgba(${base},0.97)`, location: 0 },
+              { color: `rgba(${base},0.92)`, location: 0.72 },
+              { color: `rgba(${base},0.35)`, location: 0.97 },
+              { color: `rgba(${base},0)`, location: 1 },
             ],
             startPoint: { x: 0.5, y: 0 },
             endPoint: { x: 0.5, y: 1 },
@@ -82,10 +79,6 @@ export function RootShell({
               />
             </Button>
           </HStack>
-          <Rectangle
-            frame={{ maxWidth: "infinity", height: 0.5 }}
-            fill={dark ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.12)"}
-          />
         </VStack>
       </ZStack>
     </ZStack>

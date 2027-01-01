@@ -29,12 +29,7 @@ export function ShelfView() {
 
   return (
     <RootShell title="书架">
-    <List>
-      <Section>
-        <Text font="caption" foregroundStyle="clear" frame={{ height: ROOT_TOP_INSET - 44 }}>
-          {" "}
-        </Text>
-      </Section>
+    <List contentMargins={{ top: ROOT_TOP_INSET, bottom: 96 }}>
       <Section title="继续阅读">
         {history.length === 0 ? (
           <Text font="caption" foregroundStyle="secondaryLabel">

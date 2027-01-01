@@ -55,7 +55,7 @@ export function HomeView() {
         content: selected ? <DetailView comic={selected} /> : <VStack />,
       }}
     >
-      <VStack alignment="leading" spacing={16} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 24 }}>
+      <VStack alignment="leading" spacing={16} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 96 }}>
         <VStack alignment="leading" spacing={2}>
           <Text font="title2" fontWeight="bold">
             近30天人气新作

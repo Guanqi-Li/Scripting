@@ -46,15 +46,26 @@ export function ComicCover({ url }: { url: string }) {
   )
 }
 
+function cardWidth(): number {
+  try {
+    const width = (globalThis as any).Device?.screen?.width ?? 402
+    return Math.floor((width - 32 - 20) / 3)
+  } catch {
+    return 112
+  }
+}
+
 // 一行标题：估算宽度超过卡片宽就跑马灯（来回滚动，带停顿），否则静止左对齐。
+// 容器必须给固定宽度再裁切，否则会被长文字撑开、溢出到隔壁卡片。
 function MarqueeTitle({ title }: { title: string }) {
   const [offsetX, setOffsetX] = useState(0)
-  // subheadline 韩文约 14pt/字，卡片宽约 112pt
+  const width = cardWidth()
+  // subheadline 韩文约 14pt/字
   const estimatedWidth = [...title].reduce(
     (sum, ch) => sum + (ch.charCodeAt(0) > 127 ? 14 : 8),
     0
   )
-  const overflow = estimatedWidth - 112
+  const overflow = estimatedWidth - width
 
   useEffect(() => {
     if (overflow <= 0) return
@@ -68,8 +79,8 @@ function MarqueeTitle({ title }: { title: string }) {
   return (
     <HStack
       spacing={0}
-      frame={{ maxWidth: "infinity", height: 20, alignment: "leading" }}
-      clipShape={{ type: "rect", cornerRadius: 0 }}
+      frame={{ width, height: 20, alignment: "leading" }}
+      clipShape="rect"
     >
       <Text
         font="subheadline"
@@ -101,7 +112,7 @@ export function ComicCard({
           foregroundStyle={Theme.secondaryText}
           lineLimit={1}
           multilineTextAlignment="leading"
-          frame={{ maxWidth: "infinity", alignment: "leading" }}
+          frame={{ width: cardWidth(), alignment: "leading" }}
         >
           {comic.latest ? translateFixed(comic.latest) : " "}
         </Text>
