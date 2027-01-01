@@ -11,6 +11,7 @@ import {
   useState,
 } from "scripting"
 import { DEFAULT_PARAMS, useComicFeed } from "../app/use-comic-feed"
+import { rootToolbar } from "./chrome"
 import { ComicGrid } from "./ComicGrid"
 
 export function SearchView() {
@@ -23,7 +24,7 @@ export function SearchView() {
   }
 
   return (
-    <ScrollView navigationTitle="搜索">
+    <ScrollView navigationBarTitleDisplayMode="inline" toolbar={rootToolbar("搜索")}>
       <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: 12, bottom: 24 }}>
         <TextField
           title="搜索作品（韩文标题）"

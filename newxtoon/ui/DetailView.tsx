@@ -93,7 +93,7 @@ export function DetailView({ comic }: { comic: Comic }) {
   const latestChapter = chapters[chapters.length - 1]
 
   return (
-    <List navigationTitle={comic.title}>
+    <List navigationTitle={comic.title} navigationBarTitleDisplayMode="inline">
       <Section>
         <HStack alignment="top" spacing={14}>
           {cover ? (

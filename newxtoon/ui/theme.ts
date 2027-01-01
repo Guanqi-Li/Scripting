@@ -4,11 +4,8 @@ export const Theme = {
   pagePadding: 16,
   sectionSpacing: 14,
   gridSpacing: 12,
-  cardSpacing: 6,
   coverCornerRadius: 8,
   coverAspectRatio: 2 / 3,
-  // 标题最多两行 + 最新话一行，固定高度保证网格每行对齐
-  cardTextHeight: 62,
   accent: "systemBlue",
   secondaryText: "secondaryLabel",
   placeholderFill: "secondarySystemBackground",

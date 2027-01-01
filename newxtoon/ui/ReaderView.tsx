@@ -197,12 +197,7 @@ export function ReaderView({
 
       {showControls && firstSegment ? (
         <VStack>
-          <HStack
-            spacing={24}
-            padding
-            background="secondarySystemBackground"
-            clipShape={{ type: "rect", cornerRadius: 14 }}
-          >
+          <HStack spacing={24} padding glassEffect>
             {firstSegment.page.prev ? (
               <Button
                 title="上一章"

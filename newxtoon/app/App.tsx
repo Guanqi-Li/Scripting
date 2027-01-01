@@ -9,7 +9,7 @@ export function App() {
   const selection = useObservable<number>(0)
 
   return (
-    <TabView selection={selection}>
+    <TabView selection={selection} tint="systemBlue">
       <Tab title="主页" systemImage="house.fill" value={0}>
         <NavigationStack>
           <HomeView />

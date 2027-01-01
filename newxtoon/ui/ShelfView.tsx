@@ -13,6 +13,7 @@ import {
 import { translateFixed } from "../domain/format"
 import type { Comic, HistoryEntry } from "../domain/types"
 import { Library } from "../services/library"
+import { rootToolbar } from "./chrome"
 import { ComicRow } from "./ComicRow"
 import { DetailView } from "./DetailView"
 import { ReaderView } from "./ReaderView"
@@ -27,7 +28,7 @@ export function ShelfView() {
   }
 
   return (
-    <List navigationTitle="书架">
+    <List navigationBarTitleDisplayMode="inline" toolbar={rootToolbar("书架")}>
       <Section title="继续阅读">
         {history.length === 0 ? (
           <Text font="caption" foregroundStyle="secondaryLabel">
