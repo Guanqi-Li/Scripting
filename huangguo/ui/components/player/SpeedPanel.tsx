@@ -1,3 +1,5 @@
+// Superseded in v1.8.9: user chose the native Menu popup for
+// speed; kept only because snapshot pushes cannot delete files.
 // UI only: playback speed panel. Own panel instead of system
 // Menu so opening it pauses the controls auto-hide (panelOpen)
 // until the user picks or dismisses it — the system Menu has
