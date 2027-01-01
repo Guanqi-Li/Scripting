@@ -4,6 +4,8 @@
 import {
   Button,
   HStack,
+  Image,
+  Picker,
   NavigationLink,
   ScrollView,
   Spacer,
@@ -18,14 +20,6 @@ import { ROOT_TOP_INSET, RootShell } from "./chrome"
 import { ComicRow } from "./ComicRow"
 import { DetailView } from "./DetailView"
 import { ReaderView } from "./ReaderView"
-
-function SectionTitle({ title }: { title: string }) {
-  return (
-    <Text font="headline" foregroundStyle="secondaryLabel">
-      {title}
-    </Text>
-  )
-}
 
 function EmptyCard({ text }: { text: string }) {
   return (
@@ -48,6 +42,7 @@ export function ShelfView() {
   const [favorites, setFavorites] = useState<Comic[]>(() => Library.favorites())
   const [history, setHistory] = useState<HistoryEntry[]>(() => Library.history())
   const [reading, setReading] = useState<HistoryEntry | null>(null)
+  const [tab, setTab] = useState("favorites")
 
   function refresh() {
     setFavorites(Library.favorites())
@@ -80,8 +75,45 @@ export function ShelfView() {
           spacing={14}
           padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 78 }}
         >
-          <SectionTitle title="继续阅读" />
-          {history.length === 0 ? (
+          <HStack spacing={10} frame={{ maxWidth: "infinity" }}>
+            <Picker
+              title="书架"
+              pickerStyle="segmented"
+              value={tab}
+              onChanged={setTab}
+              frame={{ maxWidth: "infinity" }}
+            >
+              <Text tag="favorites">我的收藏</Text>
+              <Text tag="history">阅读历史</Text>
+            </Picker>
+            <Button buttonStyle="plain" accessibilityLabel="刷新书架" action={refresh}>
+              <Image
+                systemName="arrow.clockwise"
+                font="body"
+                foregroundStyle="systemBlue"
+                frame={{ width: 34, height: 34 }}
+              />
+            </Button>
+            {tab === "history" && history.length > 0 ? (
+              <Button
+                buttonStyle="plain"
+                accessibilityLabel="清除阅读历史"
+                action={() => {
+                  Library.clearHistory()
+                  refresh()
+                }}
+              >
+                <Image
+                  systemName="trash"
+                  font="body"
+                  foregroundStyle="systemRed"
+                  frame={{ width: 34, height: 34 }}
+                />
+              </Button>
+            ) : null}
+          </HStack>
+          {tab === "history" ? (
+            history.length === 0 ? (
             <EmptyCard text="还没有阅读记录，去主页挑一部吧" />
           ) : (
             history.map((entry) => (
@@ -112,21 +144,9 @@ export function ShelfView() {
                 </HStack>
               </Button>
             ))
-          )}
-          {history.length > 0 ? (
-            <Button
-              buttonStyle="bordered"
-              title="清除阅读历史"
-              action={() => {
-                Library.clearHistory()
-                refresh()
-              }}
-            />
-          ) : null}
-
-          <SectionTitle title="我的收藏" />
-          {favorites.length === 0 ? (
-            <EmptyCard text="还没有收藏，在详情页点 ☆ 收藏" />
+            )
+            ) : favorites.length === 0 ? (
+            <EmptyCard text="还没有收藏，在详情页点卡片收藏" />
           ) : (
             favorites.map((comic) => (
               <HStack
@@ -155,7 +175,6 @@ export function ShelfView() {
             ))
           )}
 
-          <Button buttonStyle="bordered" title="刷新书架" action={refresh} />
         </VStack>
       </ScrollView>
     </RootShell>

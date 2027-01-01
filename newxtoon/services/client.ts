@@ -141,10 +141,8 @@ export async function preloadImages(urls: string[]): Promise<void> {
     while (queue.length > 0) {
       const url = queue.shift()!
       try {
-        const response = await fetch(url, {
-          headers: { Referer: BASE + "/" },
-        })
-        await response.data()
+        // 只发请求暖缓存，不把整张图读进 JS 内存（长图会爆内存）
+        await fetch(url, { headers: { Referer: BASE + "/" } })
       } catch {
         // 预加载失败不影响阅读
       }

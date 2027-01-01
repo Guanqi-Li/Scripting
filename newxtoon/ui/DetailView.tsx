@@ -4,6 +4,7 @@ import {
   Button,
   HStack,
   Image,
+  LazyVStack,
   NavigationLink,
   Picker,
   ProgressView,
@@ -119,6 +120,10 @@ export function DetailView({ comic }: { comic: Comic }) {
       navigationBarTitleDisplayMode="inline"
       toolbarVisibility={{ visibility: "hidden", bars: ["tabBar", "bottomBar"] }}
       background="systemGroupedBackground"
+      toolbarBackground={{
+        style: "systemGroupedBackground",
+        bars: ["navigationBar"],
+      }}
       navigationDestination={{
         isPresented: reading !== null,
         onChanged: (presented: boolean) => {
@@ -147,6 +152,7 @@ export function DetailView({ comic }: { comic: Comic }) {
             style: "secondarySystemGroupedBackground",
             shape: { type: "rect", cornerRadius: 18, style: "continuous" },
           }}
+          onTapGesture={() => setFavorite(Library.toggleFavorite(comic))}
         >
           <HStack alignment="top" spacing={14}>
             {cover ? (
@@ -176,11 +182,21 @@ export function DetailView({ comic }: { comic: Comic }) {
                   {`共 ${chapters.length} 话 · 已读 ${readIds.length} 话`}
                 </Text>
               ) : null}
-              <Button
-                buttonStyle={favorite ? "borderedProminent" : "bordered"}
-                title={favorite ? "★ 已收藏" : "☆ 收藏"}
-                action={() => setFavorite(Library.toggleFavorite(comic))}
-              />
+              {lastEntry ? (
+                <Button
+                  buttonStyle="borderedProminent"
+                  title={`▶ 继续阅读 ${translateFixed(lastEntry.chapter.title)}`}
+                  action={() =>
+                    setReading({ chapter: lastEntry.chapter, page: lastEntry.page ?? 0 })
+                  }
+                />
+              ) : firstChapter ? (
+                <Button
+                  buttonStyle="borderedProminent"
+                  title="▶ 开始阅读"
+                  action={() => setReading({ chapter: firstChapter, page: 0 })}
+                />
+              ) : null}
             </VStack>
           </HStack>
           {tags.length > 0 ? (
@@ -189,34 +205,6 @@ export function DetailView({ comic }: { comic: Comic }) {
             </Text>
           ) : null}
           {description ? <Text font="caption">{description}</Text> : null}
-          <VStack spacing={10}>
-            {lastEntry ? (
-              <Button
-                buttonStyle="borderedProminent"
-                title={`▶ 继续阅读 ${translateFixed(lastEntry.chapter.title)}`}
-                action={() =>
-                  setReading({ chapter: lastEntry.chapter, page: lastEntry.page ?? 0 })
-                }
-                frame={{ maxWidth: "infinity" }}
-              />
-            ) : firstChapter ? (
-              <Button
-                buttonStyle="borderedProminent"
-                title="▶ 开始阅读"
-                action={() => setReading({ chapter: firstChapter, page: 0 })}
-                frame={{ maxWidth: "infinity" }}
-              />
-            ) : null}
-            {latestChapter && latestChapter !== firstChapter ? divider : null}
-            {latestChapter && latestChapter !== firstChapter ? (
-              <Button
-                buttonStyle="bordered"
-                title={`最新 ${translateFixed(latestChapter.title)}`}
-                action={() => setReading({ chapter: latestChapter, page: 0 })}
-                frame={{ maxWidth: "infinity" }}
-              />
-            ) : null}
-          </VStack>
           {status ? (
             <Text font="caption" foregroundStyle="secondaryLabel">
               {status}
@@ -228,6 +216,14 @@ export function DetailView({ comic }: { comic: Comic }) {
               <Text font="caption">补全目录中，可以先点开已显示的章节看</Text>
             </HStack>
           ) : null}
+          <HStack frame={{ maxWidth: "infinity" }}>
+            <Spacer />
+            <Image
+              systemName={favorite ? "star.fill" : "star"}
+              font="title3"
+              foregroundStyle={favorite ? "systemYellow" : "secondaryLabel"}
+            />
+          </HStack>
         </VStack>
 
         <Text font="headline" foregroundStyle="secondaryLabel">
@@ -254,7 +250,7 @@ export function DetailView({ comic }: { comic: Comic }) {
             <Button title="重试" action={load} />
           </VStack>
         ) : null}
-        <VStack
+        <LazyVStack
           alignment="leading"
           spacing={0}
           padding={{ horizontal: 16 }}
@@ -263,6 +259,7 @@ export function DetailView({ comic }: { comic: Comic }) {
             style: "secondarySystemGroupedBackground",
             shape: { type: "rect", cornerRadius: 18, style: "continuous" },
           }}
+          onTapGesture={() => setFavorite(Library.toggleFavorite(comic))}
         >
           {shown.map((chapter, index) => (
             <VStack key={chapter.chapterId} alignment="leading" spacing={0}>
@@ -284,7 +281,7 @@ export function DetailView({ comic }: { comic: Comic }) {
               </Button>
             </VStack>
           ))}
-        </VStack>
+        </LazyVStack>
       </VStack>
     </ScrollView>
   )

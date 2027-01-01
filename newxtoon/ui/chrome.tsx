@@ -16,7 +16,7 @@ import {
 } from "scripting"
 
 export const ROOT_TOP_INSET = 112
-const BAR_HEIGHT = 136
+const BAR_HEIGHT = 104
 
 export function RootShell({
   title,
@@ -27,11 +27,11 @@ export function RootShell({
 }) {
   const dark = useColorScheme() === "dark"
   const base = dark ? "0,0,0" : "255,255,255"
-  // 透明度从上到下平均铺开：21 个等距停靠点、alpha 线性 1 -> 0，
-  // 不在某一段陡降，避免出现分界线。
-  const gradient = Array.from({ length: 21 }, (_, i) => ({
-    color: `rgba(${base},${(1 - i / 20).toFixed(3)})`,
-    location: i / 20,
+  // 透明度逐像素均匀递增：栏高多少像素就多少个停靠点，
+  // 第一个像素透明度 0%，往下每像素等量增加，栏底全透明。
+  const gradient = Array.from({ length: BAR_HEIGHT + 1 }, (_, i) => ({
+    color: `rgba(${base},${(1 - i / BAR_HEIGHT).toFixed(3)})`,
+    location: i / BAR_HEIGHT,
   }))
   return (
     <ZStack
@@ -60,7 +60,7 @@ export function RootShell({
           <Spacer />
           <HStack
             spacing={16}
-            padding={{ horizontal: 16, bottom: 42 }}
+            padding={{ horizontal: 16, bottom: 10 }}
             frame={{ maxWidth: "infinity" }}
           >
             <Text font={28} fontWeight="bold">
