@@ -96,11 +96,15 @@ export function FullscreenPlayerView({ session, onDismiss }: {
               关闭/标题/重新加载都是液态玻璃胶囊。 */}
           <ZStack alignment="top"
               frame={{ maxWidth: "infinity" }}>
-            <Rectangle frame={{ maxWidth: "infinity", height: topPadding + 96 }}
+            <Rectangle frame={{ maxWidth: "infinity", height: topPadding + 140 }}
               fill={{
                 gradient: [
-                  { color: "rgba(0,0,0,0.55)", location: 0 },
-                  { color: "rgba(0,0,0,0.28)", location: 0.6 },
+                  { color: "rgba(0,0,0,0.58)", location: 0 },
+                  { color: "rgba(0,0,0,0.50)", location: 0.3 },
+                  { color: "rgba(0,0,0,0.38)", location: 0.52 },
+                  { color: "rgba(0,0,0,0.24)", location: 0.7 },
+                  { color: "rgba(0,0,0,0.11)", location: 0.85 },
+                  { color: "rgba(0,0,0,0.03)", location: 0.95 },
                   { color: "rgba(0,0,0,0)", location: 1 },
                 ],
                 startPoint: { x: 0.5, y: 0 },
