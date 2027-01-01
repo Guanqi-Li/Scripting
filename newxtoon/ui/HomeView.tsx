@@ -56,14 +56,14 @@ export function HomeView() {
       }}
     >
       <VStack alignment="leading" spacing={16} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 96 }}>
-        <VStack alignment="leading" spacing={2}>
-          <Text font="title2" fontWeight="bold">
+        <HStack alignment="firstTextBaseline" spacing={6}>
+          <Text font="headline">
             近30天人气新作
           </Text>
           <Text font="caption" foregroundStyle="secondaryLabel">
             Top 10
           </Text>
-        </VStack>
+        </HStack>
 
         {loading ? (
           <HStack spacing={12}>
@@ -87,12 +87,12 @@ export function HomeView() {
             >
               <HStack alignment="center" spacing={14} contentShape="rect">
                 <Text
-                  font="largeTitle"
+                  font="title3"
                   fontWeight="black"
                   foregroundStyle={
                     (comic.rank ?? 99) <= 3 ? "systemBlue" : "tertiaryLabel"
                   }
-                  frame={{ width: 44, alignment: "center" }}
+                  frame={{ width: 30, alignment: "center" }}
                 >
                   {String(comic.rank ?? "")}
                 </Text>
