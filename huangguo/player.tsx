@@ -96,7 +96,7 @@ export function FullscreenPlayerView({ session, onDismiss }: {
               关闭/标题/重新加载都是液态玻璃胶囊。 */}
           <ZStack alignment="top"
               frame={{ maxWidth: "infinity" }}>
-            <Rectangle frame={{ maxWidth: "infinity", height: topPadding + 140 }}
+            <Rectangle frame={{ maxWidth: "infinity", height: topPadding + 60 }}
               fill={{
                 gradient: [
                   { color: "rgba(0,0,0,0.58)", location: 0 },

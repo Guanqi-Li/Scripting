@@ -13,6 +13,9 @@ export type TabShellViewProps = {
   pushContent: unknown
   onPushPresentedChange: (presented: boolean) => void
   onExit: () => void
+  // 首页顶栏下还有一排分类 tab，渐变要延伸盖住它，
+  // 不然首页顶部是一条纯黑。
+  tallTopBar?: boolean
 }
 
 export function TabShellView(props: TabShellViewProps) {
@@ -23,6 +26,7 @@ export function TabShellView(props: TabShellViewProps) {
     <GeometryReader>{(proxy: any) => {
       const topInset = typeof proxy?.safeAreaInsets?.top === "number"
         ? proxy.safeAreaInsets.top : 54
+      const barHeight = topInset + (props.tallTopBar ? 104 : 50)
       return <ZStack alignment="topLeading"
       frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
       ignoresSafeArea={{ regions: "container", edges: "top" }}
@@ -37,20 +41,37 @@ export function TabShellView(props: TabShellViewProps) {
           frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
         {props.content as never}
       </VStack>
-      {/* 顶栏羽化：一整条渐变从近不透明平滑淡到 100% 透明，
-          中间没有断点、最底下完全透明，不会有切割线。 */}
+      {/* 渐变的液化效果：液态玻璃/材质模糊层用渐变遮罩，
+          顶部最实、往下渐变到 100% 透明；再叠一层黑色
+          渐变压暗。不是整块玻璃背板，也不是单纯渐变。 */}
       <ZStack alignment="top"
           frame={{ maxWidth: "infinity", alignment: "top" }}>
-        <Rectangle frame={{ maxWidth: "infinity", height: topInset + 124 }}
+        <Rectangle
+          frame={{ maxWidth: "infinity", height: barHeight }}
+          fill="ultraThinMaterial"
+          mask={<Rectangle
+            frame={{ maxWidth: "infinity", height: barHeight }}
+            fill={{
+              gradient: [
+                { color: "rgba(255,255,255,1)", location: 0 },
+                { color: "rgba(255,255,255,0.92)", location: 0.35 },
+                { color: "rgba(255,255,255,0.68)", location: 0.58 },
+                { color: "rgba(255,255,255,0.38)", location: 0.78 },
+                { color: "rgba(255,255,255,0.12)", location: 0.92 },
+                { color: "rgba(255,255,255,0)", location: 1 },
+              ],
+              startPoint: { x: 0.5, y: 0 },
+              endPoint: { x: 0.5, y: 1 },
+            }} />} />
+        <Rectangle
+          frame={{ maxWidth: "infinity", height: barHeight }}
           fill={{
             gradient: [
-              { color: "rgba(0,0,0,0.94)", location: 0 },
-              { color: "rgba(0,0,0,0.90)", location: 0.32 },
-              { color: "rgba(0,0,0,0.78)", location: 0.5 },
-              { color: "rgba(0,0,0,0.58)", location: 0.66 },
-              { color: "rgba(0,0,0,0.36)", location: 0.8 },
-              { color: "rgba(0,0,0,0.16)", location: 0.9 },
-              { color: "rgba(0,0,0,0.04)", location: 0.97 },
+              { color: "rgba(0,0,0,0.72)", location: 0 },
+              { color: "rgba(0,0,0,0.62)", location: 0.35 },
+              { color: "rgba(0,0,0,0.42)", location: 0.58 },
+              { color: "rgba(0,0,0,0.20)", location: 0.78 },
+              { color: "rgba(0,0,0,0.05)", location: 0.92 },
               { color: "rgba(0,0,0,0)", location: 1 },
             ],
             startPoint: { x: 0.5, y: 0 },

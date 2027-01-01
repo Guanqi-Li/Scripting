@@ -23,6 +23,7 @@ export function TabShell(props: { index: number; active: boolean }) {
           ? <RankPage active={active} withOptions onOpen={onOpen} />
           : <SearchTab active={active} onOpen={onOpen} />
   return <TabShellView
+    tallTopBar={index === 0}
     content={content}
     pushPresented={pushState.pushPresented}
     onPushPresentedChange={pushState.onPushPresentedChange}
