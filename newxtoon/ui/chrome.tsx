@@ -27,12 +27,17 @@ export function RootShell({
 }) {
   const dark = useColorScheme() === "dark"
   const base = dark ? "0,0,0" : "255,255,255"
-  // 透明度逐像素均匀递增：栏高多少像素就多少个停靠点，
-  // 第一个像素透明度 0%，往下每像素等量增加，栏底全透明。
-  const gradient = Array.from({ length: BAR_HEIGHT + 1 }, (_, i) => ({
-    color: `rgba(${base},${(1 - i / BAR_HEIGHT).toFixed(3)})`,
+  // 像 Muse 顶栏那样：毛玻璃模糊 + 底色，越往下越淡、栏底全透明。
+  // 遮罩逐像素均匀递增透明度；底色上段保持浓度、末段逐像素淡出。
+  const maskGradient = Array.from({ length: BAR_HEIGHT + 1 }, (_, i) => ({
+    color: `rgba(255,255,255,${(1 - i / BAR_HEIGHT).toFixed(3)})`,
     location: i / BAR_HEIGHT,
   }))
+  const gradient = Array.from({ length: BAR_HEIGHT + 1 }, (_, i) => {
+    const t = i / BAR_HEIGHT
+    const alpha = t < 0.62 ? 0.88 : 0.88 * (1 - (t - 0.62) / 0.38)
+    return { color: `rgba(${base},${alpha.toFixed(3)})`, location: t }
+  })
   return (
     <ZStack
       alignment="topLeading"
@@ -47,6 +52,21 @@ export function RootShell({
         frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}
         ignoresSafeArea={{ regions: "container", edges: "top" }}
       >
+        <Rectangle
+          frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}
+          fill="ultraThinMaterial"
+          mask={
+            <Rectangle
+              frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}
+              fill={{
+                gradient: maskGradient,
+                startPoint: { x: 0.5, y: 0 },
+                endPoint: { x: 0.5, y: 1 },
+              }}
+            />
+          }
+          allowsHitTesting={false}
+        />
         <Rectangle
           frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}
           fill={{
