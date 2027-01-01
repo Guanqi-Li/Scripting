@@ -69,6 +69,41 @@ export function DetailView(props: DetailViewProps) {
         </Text>
       </Button>,
     }}>
+    {/* 最底层背景：整张封面铺满宽度、整体模糊，四周尤其
+        下方羽化到纯黑，底部大约到选集区域；页面布局不变。 */}
+    <ZStack alignment="top"
+        frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
+      <ZStack alignment="top"
+          frame={{ width: portraitWidth(), height: 640 }}
+          mask={<Rectangle
+            frame={{ width: portraitWidth(), height: 640 }}
+            fill={{
+              gradient: [
+                { color: "rgba(255,255,255,1)", location: 0 },
+                { color: "rgba(255,255,255,0.95)", location: 0.45 },
+                { color: "rgba(255,255,255,0.62)", location: 0.72 },
+                { color: "rgba(255,255,255,0.28)", location: 0.88 },
+                { color: "rgba(255,255,255,0)", location: 1 },
+              ],
+              startPoint: { x: 0.5, y: 0 },
+              endPoint: { x: 0.5, y: 1 },
+            }} />}>
+        <ZStack blur={30} opacity={0.9}>
+          <RemoteImage url={detail?.cover || initial.cover}
+            width={portraitWidth()} height={640} loader={loader} />
+        </ZStack>
+        <Rectangle frame={{ width: portraitWidth(), height: 640 }}
+          fill={{
+            gradient: [
+              { color: "rgba(0,0,0,0.30)", location: 0 },
+              { color: "rgba(0,0,0,0.52)", location: 0.55 },
+              { color: "rgba(0,0,0,0.92)", location: 0.88 },
+              { color: "rgba(0,0,0,1)", location: 1 },
+            ],
+            startPoint: { x: 0.5, y: 0 },
+            endPoint: { x: 0.5, y: 1 },
+          }} />
+      </ZStack>
     <ScrollView scrollIndicator="hidden">
       <VStack alignment="leading" spacing={20}
         padding={{ bottom: 40 }}
@@ -81,6 +116,10 @@ export function DetailView(props: DetailViewProps) {
             }}>
             <HStack spacing={16} alignment="top"
               frame={{ maxWidth: "infinity", alignment: "topLeading" }}>
+              <ZStack shadow={{ color: "rgba(0,0,0,0.65)", radius: 14, x: 0, y: 8 }}>
+                <RemoteImage url={detail?.cover || initial.cover}
+                  width={132} height={184} loader={loader} />
+              </ZStack>
               <VStack alignment="leading" spacing={7}
                 frame={{ maxWidth: "infinity", alignment: "topLeading" }}>
                 <Text font="title2" fontWeight="bold" lineLimit={2}
@@ -150,24 +189,6 @@ export function DetailView(props: DetailViewProps) {
                   : null}
               </VStack>
             </HStack>
-            {/* 作品信息下方放一张模糊封面，垫出氛围，不再纯黑。 */}
-            <ZStack alignment="center"
-                frame={{ width: portraitWidth() - 32, height: 210 }}
-                clipShape={{ type: "rect", cornerRadius: 16, style: "continuous" }}>
-              <ZStack blur={26} opacity={0.85}>
-                <RemoteImage url={detail?.cover || initial.cover}
-                  width={portraitWidth() - 32} height={210} loader={loader} />
-              </ZStack>
-              <Rectangle frame={{ width: portraitWidth() - 32, height: 210 }}
-                fill={{
-                  gradient: [
-                    { color: "rgba(0,0,0,0.25)", location: 0 },
-                    { color: "rgba(0,0,0,0.55)", location: 1 },
-                  ],
-                  startPoint: { x: 0.5, y: 0 },
-                  endPoint: { x: 0.5, y: 1 },
-                }} />
-            </ZStack>
             {detail?.tags.length
               ? <ScrollView axes="horizontal" scrollIndicator="hidden"
                   frame={{ height: 38 }}>
@@ -227,15 +248,6 @@ export function DetailView(props: DetailViewProps) {
                   </Button>
                 : null}
           </VStack>
-
-        {/* 清晰封面放在选集上方。 */}
-        <HStack alignment="center"
-            frame={{ maxWidth: "infinity", alignment: "center" }}>
-          <ZStack shadow={{ color: "rgba(0,0,0,0.65)", radius: 16, x: 0, y: 10 }}>
-            <RemoteImage url={detail?.cover || initial.cover}
-              width={184} height={258} loader={loader} />
-          </ZStack>
-        </HStack>
 
         <VStack alignment="leading" spacing={12}
           padding={{ horizontal: 16 }}
@@ -313,5 +325,6 @@ export function DetailView(props: DetailViewProps) {
           : null}
       </VStack>
     </ScrollView>
+    </ZStack>
   </VStack>
 }
