@@ -4,11 +4,12 @@ import {
   Button,
   HStack,
   Image,
-  List,
   NavigationLink,
   Picker,
   ProgressView,
-  Section,
+  Rectangle,
+  ScrollView,
+  Spacer,
   Text,
   VStack,
   useEffect,
@@ -33,6 +34,7 @@ export function DetailView({ comic }: { comic: Comic }) {
   const [favorite, setFavorite] = useState(() => Library.isFavorite(comic.id))
   const [readIds, setReadIds] = useState<string[]>(() => Library.readChapters(comic.id))
   const [order, setOrder] = useState("asc")
+  const [reading, setReading] = useState<{ chapter: Chapter; page: number } | null>(null)
   const lastEntry = Library.lastEntry(comic.id)
 
   async function load() {
@@ -104,92 +106,133 @@ export function DetailView({ comic }: { comic: Comic }) {
   const firstChapter = chapters[0]
   const latestChapter = chapters[chapters.length - 1]
 
+  const divider = (
+    <Rectangle
+      frame={{ maxWidth: "infinity", height: 0.5 }}
+      fill="separator"
+    />
+  )
+
   return (
-    <List navigationTitle={comic.title} navigationBarTitleDisplayMode="inline">
-      <Section>
-        <HStack alignment="top" spacing={14}>
-          {cover ? (
-            <Image
-              imageUrl={cover}
-              resizable
-              scaleToFill
-              frame={{ width: 104, height: 140 }}
-              clipShape={{ type: "rect", cornerRadius: 10 }}
-              placeholder={<ProgressView progressViewStyle="circular" />}
-            />
+    <ScrollView
+      navigationTitle={comic.title}
+      navigationBarTitleDisplayMode="inline"
+      toolbarVisibility={{ visibility: "hidden", bars: ["tabBar", "bottomBar"] }}
+      background="systemGroupedBackground"
+      navigationDestination={{
+        isPresented: reading !== null,
+        onChanged: (presented: boolean) => {
+          if (!presented) setReading(null)
+        },
+        content: reading ? (
+          <ReaderView
+            key={reading.chapter.chapterId}
+            comic={comic}
+            initialChapter={reading.chapter}
+            initialPage={reading.page}
+            onClose={() => setReading(null)}
+          />
+        ) : (
+          <VStack />
+        ),
+      }}
+    >
+      <VStack alignment="leading" spacing={16} padding={{ horizontal: 16, top: 2, bottom: 32 }}>
+        <VStack
+          alignment="leading"
+          spacing={14}
+          padding={16}
+          frame={{ maxWidth: "infinity", alignment: "leading" }}
+          background={{
+            style: "secondarySystemGroupedBackground",
+            shape: { type: "rect", cornerRadius: 18, style: "continuous" },
+          }}
+        >
+          <HStack alignment="top" spacing={14}>
+            {cover ? (
+              <Image
+                imageUrl={cover}
+                resizable
+                scaleToFill
+                frame={{ width: 104, height: 140 }}
+                clipShape={{ type: "rect", cornerRadius: 10 }}
+                placeholder={<ProgressView progressViewStyle="circular" />}
+              />
+            ) : null}
+            <VStack alignment="leading" spacing={8}>
+              <Text font="headline">{comic.title}</Text>
+              {comic.latest ? (
+                <Text font="caption" foregroundStyle="secondaryLabel">
+                  {`最新 ${translateFixed(comic.latest)}`}
+                </Text>
+              ) : null}
+              {meta.length > 0 ? (
+                <Text font="caption" foregroundStyle="secondaryLabel">
+                  {meta.join(" · ")}
+                </Text>
+              ) : null}
+              {chapters.length > 0 ? (
+                <Text font="caption" foregroundStyle="secondaryLabel">
+                  {`共 ${chapters.length} 话 · 已读 ${readIds.length} 话`}
+                </Text>
+              ) : null}
+              <Button
+                buttonStyle={favorite ? "borderedProminent" : "bordered"}
+                title={favorite ? "★ 已收藏" : "☆ 收藏"}
+                action={() => setFavorite(Library.toggleFavorite(comic))}
+              />
+            </VStack>
+          </HStack>
+          {tags.length > 0 ? (
+            <Text font="caption" foregroundStyle="secondaryLabel">
+              {tags.map((tag) => `#${translateFixed(tag)}`).join("  ")}
+            </Text>
           ) : null}
-          <VStack alignment="leading" spacing={8}>
-            <Text font="headline">{comic.title}</Text>
-            {comic.latest ? (
-              <Text font="caption" foregroundStyle="secondaryLabel">
-                {`最新 ${translateFixed(comic.latest)}`}
-              </Text>
+          {description ? <Text font="caption">{description}</Text> : null}
+          <VStack spacing={10}>
+            {lastEntry ? (
+              <Button
+                buttonStyle="borderedProminent"
+                title={`▶ 继续阅读 ${translateFixed(lastEntry.chapter.title)}`}
+                action={() =>
+                  setReading({ chapter: lastEntry.chapter, page: lastEntry.page ?? 0 })
+                }
+                frame={{ maxWidth: "infinity" }}
+              />
+            ) : firstChapter ? (
+              <Button
+                buttonStyle="borderedProminent"
+                title="▶ 开始阅读"
+                action={() => setReading({ chapter: firstChapter, page: 0 })}
+                frame={{ maxWidth: "infinity" }}
+              />
             ) : null}
-            {meta.length > 0 ? (
-              <Text font="caption" foregroundStyle="secondaryLabel">
-                {meta.join(" · ")}
-              </Text>
+            {latestChapter && latestChapter !== firstChapter ? divider : null}
+            {latestChapter && latestChapter !== firstChapter ? (
+              <Button
+                buttonStyle="bordered"
+                title={`最新 ${translateFixed(latestChapter.title)}`}
+                action={() => setReading({ chapter: latestChapter, page: 0 })}
+                frame={{ maxWidth: "infinity" }}
+              />
             ) : null}
-            {chapters.length > 0 ? (
-              <Text font="caption" foregroundStyle="secondaryLabel">
-                {`共 ${chapters.length} 话 · 已读 ${readIds.length} 话`}
-              </Text>
-            ) : null}
-            <Button
-              buttonStyle={favorite ? "borderedProminent" : "bordered"}
-              title={favorite ? "★ 已收藏" : "☆ 收藏"}
-              action={() => setFavorite(Library.toggleFavorite(comic))}
-            />
           </VStack>
-        </HStack>
-        {tags.length > 0 ? (
-          <Text font="caption" foregroundStyle="secondaryLabel">
-            {tags.map((tag) => `#${translateFixed(tag)}`).join("  ")}
-          </Text>
-        ) : null}
-        {description ? <Text font="caption">{description}</Text> : null}
-        <VStack alignment="leading" spacing={10}>
-          {lastEntry ? (
-            <NavigationLink
-              destination={
-                <ReaderView
-                  comic={comic}
-                  initialChapter={lastEntry.chapter}
-                  initialPage={lastEntry.page ?? 0}
-                />
-              }
-            >
-              <Text fontWeight="semibold">{`▶ 继续阅读 ${translateFixed(lastEntry.chapter.title)}`}</Text>
-            </NavigationLink>
-          ) : firstChapter ? (
-            <NavigationLink
-              destination={<ReaderView comic={comic} initialChapter={firstChapter} />}
-            >
-              <Text fontWeight="semibold">▶ 开始阅读</Text>
-            </NavigationLink>
+          {status ? (
+            <Text font="caption" foregroundStyle="secondaryLabel">
+              {status}
+            </Text>
           ) : null}
-          {latestChapter && latestChapter !== firstChapter ? (
-            <NavigationLink
-              destination={<ReaderView comic={comic} initialChapter={latestChapter} />}
-            >
-              <Text>{`最新 ${translateFixed(latestChapter.title)}`}</Text>
-            </NavigationLink>
+          {completing ? (
+            <HStack spacing={12}>
+              <ProgressView progressViewStyle="circular" />
+              <Text font="caption">补全目录中，可以先点开已显示的章节看</Text>
+            </HStack>
           ) : null}
         </VStack>
-        {status ? (
-          <Text font="caption" foregroundStyle="secondaryLabel">
-            {status}
-          </Text>
-        ) : null}
-        {completing ? (
-          <HStack spacing={12}>
-            <ProgressView progressViewStyle="circular" />
-            <Text font="caption">补全目录中，可以先点开已显示的章节看</Text>
-          </HStack>
-        ) : null}
-      </Section>
 
-      <Section title={`目录（共 ${chapters.length} 话）`}>
+        <Text font="headline" foregroundStyle="secondaryLabel">
+          {`目录（共 ${chapters.length} 话）`}
+        </Text>
         <Picker
           title="顺序"
           pickerStyle="segmented"
@@ -211,22 +254,38 @@ export function DetailView({ comic }: { comic: Comic }) {
             <Button title="重试" action={load} />
           </VStack>
         ) : null}
-        {shown.map((chapter) => (
-          <NavigationLink
-            key={chapter.chapterId}
-            destination={<ReaderView comic={comic} initialChapter={chapter} />}
-          >
-            <HStack spacing={8}>
-              <Text>{translateFixed(chapter.title)}</Text>
-              {readIds.includes(chapter.chapterId) ? (
-                <Text font="caption" foregroundStyle="secondaryLabel">
-                  ✓ 已读
-                </Text>
-              ) : null}
-            </HStack>
-          </NavigationLink>
-        ))}
-      </Section>
-    </List>
+        <VStack
+          alignment="leading"
+          spacing={0}
+          padding={{ horizontal: 16 }}
+          frame={{ maxWidth: "infinity", alignment: "leading" }}
+          background={{
+            style: "secondarySystemGroupedBackground",
+            shape: { type: "rect", cornerRadius: 18, style: "continuous" },
+          }}
+        >
+          {shown.map((chapter, index) => (
+            <VStack key={chapter.chapterId} alignment="leading" spacing={0}>
+              {index > 0 ? divider : null}
+              <Button
+                buttonStyle="plain"
+                action={() => setReading({ chapter, page: 0 })}
+              >
+                <HStack spacing={8} padding={{ vertical: 13 }} frame={{ maxWidth: "infinity" }}>
+                  <Text foregroundStyle="label">{translateFixed(chapter.title)}</Text>
+                  {readIds.includes(chapter.chapterId) ? (
+                    <Text font="caption" foregroundStyle="secondaryLabel">
+                      ✓ 已读
+                    </Text>
+                  ) : null}
+                  <Spacer />
+                  <Image systemName="chevron.right" font="caption" foregroundStyle="tertiaryLabel" />
+                </HStack>
+              </Button>
+            </VStack>
+          ))}
+        </VStack>
+      </VStack>
+    </ScrollView>
   )
 }

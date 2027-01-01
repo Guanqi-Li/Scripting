@@ -18,8 +18,8 @@ export function ComicRow({ comic }: { comic: Comic }) {
         />
       ) : null}
       <VStack alignment="leading" spacing={4}>
-        <Text font="headline">{comic.title}</Text>
-        {comic.latest ? <Text font="caption">{translateFixed(comic.latest)}</Text> : null}
+        <Text font="headline" foregroundStyle="label">{comic.title}</Text>
+        {comic.latest ? <Text font="caption" foregroundStyle="secondaryLabel">{translateFixed(comic.latest)}</Text> : null}
       </VStack>
     </HStack>
   )

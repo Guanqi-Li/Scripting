@@ -31,16 +31,18 @@ export function ReaderView({
   comic,
   initialChapter,
   initialPage = 0,
+  onClose,
 }: {
   comic: Comic
   initialChapter: Chapter
   initialPage?: number
+  onClose?: () => void
 }) {
   const [segments, setSegments] = useState<Segment[]>([])
   const [loading, setLoading] = useState(true)
   const [appending, setAppending] = useState(false)
   const [error, setError] = useState("")
-  const [showControls, setShowControls] = useState(false)
+  const [showControls, setShowControls] = useState(true)
   const [current, setCurrent] = useState<{ chapter: Chapter; page: number; total: number }>({
     chapter: initialChapter,
     page: initialPage,
@@ -120,10 +122,10 @@ export function ReaderView({
 
   return (
     <ZStack
-      navigationTitle={translateFixed(current.chapter.title) || "阅读"}
-      navigationBarTitleDisplayMode="inline"
+      navigationBarVisibility="hidden"
       toolbarVisibility={{ visibility: "hidden", bars: ["tabBar", "bottomBar"] }}
-      background="#000000"
+      background="#ffffff"
+      ignoresSafeArea={{ regions: "container", edges: "top" }}
     >
       <ScrollViewReader>
         {(proxy) => (
@@ -144,9 +146,6 @@ export function ReaderView({
 
               {segments.map((segment) => (
                 <VStack key={segment.chapter.chapterId} spacing={0}>
-                  <VStack padding>
-                    <Text font="headline">{translateFixed(segment.chapter.title)}</Text>
-                  </VStack>
                   {segment.page.images.map((url, index) => (
                     <Image
                       key={`${segment.chapter.chapterId}-${index}`}
@@ -199,24 +198,40 @@ export function ReaderView({
       </ScrollViewReader>
 
       {showControls && firstSegment ? (
-        <VStack>
-          <Spacer />
-          <HStack spacing={24} padding glassEffect>
-            {firstSegment.page.prev ? (
-              <Button
-                title="上一章"
-                action={() => start(firstSegment.page.prev!)}
-              />
-            ) : (
-              <Text font="caption">没有上一章</Text>
-            )}
-            <Text font="caption">
-              {`${translateFixed(current.chapter.title)} · ${current.page + 1}/${current.total || "?"}`}
+        <VStack spacing={0} padding={{ horizontal: 12, top: 64, bottom: 18 }}>
+          <HStack spacing={6} padding={{ horizontal: 10, vertical: 8 }} glassEffect>
+            <Button buttonStyle="plain" action={() => onClose?.()}>
+              <Text font="subheadline" foregroundStyle="label">‹ 返回</Text>
+            </Button>
+            <Spacer />
+            <Text font="subheadline" fontWeight="semibold" lineLimit={1}>
+              {translateFixed(current.chapter.title)}
             </Text>
-            {lastSegment?.page.next ? (
-              <Button title="下一章" action={appendNext} />
+            <Spacer />
+            <Text font="caption" foregroundStyle="secondaryLabel">
+              {`${current.page + 1}/${current.total || "?"}`}
+            </Text>
+          </HStack>
+          <Spacer />
+          <HStack spacing={6} padding={{ horizontal: 10, vertical: 8 }} glassEffect>
+            {firstSegment.page.prev ? (
+              <Button buttonStyle="plain" action={() => start(firstSegment.page.prev!)}>
+                <Text font="subheadline" foregroundStyle="label">上一章</Text>
+              </Button>
             ) : (
-              <Text font="caption">没有下一章</Text>
+              <Text font="subheadline" foregroundStyle="tertiaryLabel">上一章</Text>
+            )}
+            <Spacer />
+            <Button buttonStyle="plain" action={() => onClose?.()}>
+              <Text font="subheadline" foregroundStyle="label">目录</Text>
+            </Button>
+            <Spacer />
+            {lastSegment?.page.next ? (
+              <Button buttonStyle="plain" action={appendNext}>
+                <Text font="subheadline" foregroundStyle="label">下一章</Text>
+              </Button>
+            ) : (
+              <Text font="subheadline" foregroundStyle="tertiaryLabel">下一章</Text>
             )}
           </HStack>
         </VStack>

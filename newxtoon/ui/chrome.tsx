@@ -16,7 +16,7 @@ import {
 } from "scripting"
 
 export const ROOT_TOP_INSET = 112
-const BAR_HEIGHT = 104
+const BAR_HEIGHT = 136
 
 export function RootShell({
   title,
@@ -27,6 +27,12 @@ export function RootShell({
 }) {
   const dark = useColorScheme() === "dark"
   const base = dark ? "0,0,0" : "255,255,255"
+  // 透明度从上到下平均铺开：21 个等距停靠点、alpha 线性 1 -> 0，
+  // 不在某一段陡降，避免出现分界线。
+  const gradient = Array.from({ length: 21 }, (_, i) => ({
+    color: `rgba(${base},${(1 - i / 20).toFixed(3)})`,
+    location: i / 20,
+  }))
   return (
     <ZStack
       alignment="topLeading"
@@ -44,15 +50,7 @@ export function RootShell({
         <Rectangle
           frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}
           fill={{
-            gradient: [
-              { color: `rgba(${base},0.98)`, location: 0 },
-              { color: `rgba(${base},0.96)`, location: 0.45 },
-              { color: `rgba(${base},0.90)`, location: 0.68 },
-              { color: `rgba(${base},0.76)`, location: 0.82 },
-              { color: `rgba(${base},0.52)`, location: 0.92 },
-              { color: `rgba(${base},0.24)`, location: 0.98 },
-              { color: `rgba(${base},0)`, location: 1 },
-            ],
+            gradient,
             startPoint: { x: 0.5, y: 0 },
             endPoint: { x: 0.5, y: 1 },
           }}
@@ -62,7 +60,7 @@ export function RootShell({
           <Spacer />
           <HStack
             spacing={16}
-            padding={{ horizontal: 16, bottom: 10 }}
+            padding={{ horizontal: 16, bottom: 42 }}
             frame={{ maxWidth: "infinity" }}
           >
             <Text font={28} fontWeight="bold">

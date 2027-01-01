@@ -107,7 +107,11 @@ export function translateFixed(text: string): string {
     .replace(/시즌\s*(\d+)/g, "第$1季")
     .replace(/제\s*(\d+(?:\.\d+)?)\s*화/g, "第$1话")
     .replace(/(\d+(?:\.\d+)?)\s*화/g, "第$1话")
-  result = result.replace(/([월화수목금토일])요일/g, (_, d) => ({ 월: "周一", 화: "周二", 수: "周三", 목: "周四", 금: "周五", 토: "周六", 일: "周日" })[d as string] ?? d)
+  const weekday = (d: string) =>
+    ({ 월: "周一", 화: "周二", 수: "周三", 목: "周四", 금: "周五", 토: "周六", 일: "周日" })[d] ?? d
+  // "금·토·일요일 연재" -> "周五·周六·周日 连载"
+  result = result.replace(/([월화수목금토일])요일/g, (_, d) => weekday(d))
+  result = result.replace(/([월화수목금토일])·/g, (_, d) => `${weekday(d)}·`)
   for (const [ko, zh] of FIXED_WORDS) {
     result = result.split(ko).join(zh)
   }

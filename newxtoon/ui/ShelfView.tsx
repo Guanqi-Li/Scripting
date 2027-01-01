@@ -47,6 +47,7 @@ function EmptyCard({ text }: { text: string }) {
 export function ShelfView() {
   const [favorites, setFavorites] = useState<Comic[]>(() => Library.favorites())
   const [history, setHistory] = useState<HistoryEntry[]>(() => Library.history())
+  const [reading, setReading] = useState<HistoryEntry | null>(null)
 
   function refresh() {
     setFavorites(Library.favorites())
@@ -55,38 +56,66 @@ export function ShelfView() {
 
   return (
     <RootShell title="书架">
-      <ScrollView>
+      <ScrollView
+        navigationDestination={{
+          isPresented: reading !== null,
+          onChanged: (presented: boolean) => {
+            if (!presented) setReading(null)
+          },
+          content: reading ? (
+            <ReaderView
+              key={reading.chapter.chapterId}
+              comic={reading.comic}
+              initialChapter={reading.chapter}
+              initialPage={reading.page ?? 0}
+              onClose={() => setReading(null)}
+            />
+          ) : (
+            <VStack />
+          ),
+        }}
+      >
         <VStack
           alignment="leading"
           spacing={14}
-          padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 96 }}
+          padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 78 }}
         >
           <SectionTitle title="继续阅读" />
           {history.length === 0 ? (
             <EmptyCard text="还没有阅读记录，去主页挑一部吧" />
           ) : (
             history.map((entry) => (
-              <NavigationLink
+              <Button
                 key={entry.comic.id}
-                destination={
-                  <ReaderView
-                    comic={entry.comic}
-                    initialChapter={entry.chapter}
-                    initialPage={entry.page ?? 0}
-                  />
-                }
+                buttonStyle="plain"
+                action={() => setReading(entry)}
               >
-                <VStack alignment="leading" spacing={4}>
-                  <Text font="headline">{entry.comic.title}</Text>
-                  <Text font="caption" foregroundStyle="secondaryLabel">
-                    {`上次读到 ${translateFixed(entry.chapter.title)} · 第 ${(entry.page ?? 0) + 1} 页`}
-                  </Text>
-                </VStack>
-              </NavigationLink>
+                <HStack
+                  spacing={12}
+                  padding={12}
+                  frame={{ maxWidth: "infinity", alignment: "leading" }}
+                  background={{
+                    style: "secondarySystemBackground",
+                    shape: { type: "rect", cornerRadius: 16, style: "continuous" },
+                  }}
+                >
+                  <ComicRow comic={entry.comic} />
+                  <Spacer />
+                  <VStack alignment="trailing" spacing={4}>
+                    <Text font="caption" foregroundStyle="secondaryLabel">
+                      {`上次读到 ${translateFixed(entry.chapter.title)}`}
+                    </Text>
+                    <Text font="caption" foregroundStyle="tertiaryLabel">
+                      {`第 ${(entry.page ?? 0) + 1} 页`}
+                    </Text>
+                  </VStack>
+                </HStack>
+              </Button>
             ))
           )}
           {history.length > 0 ? (
             <Button
+              buttonStyle="bordered"
               title="清除阅读历史"
               action={() => {
                 Library.clearHistory()
@@ -100,12 +129,22 @@ export function ShelfView() {
             <EmptyCard text="还没有收藏，在详情页点 ☆ 收藏" />
           ) : (
             favorites.map((comic) => (
-              <HStack key={comic.id} spacing={12}>
+              <HStack
+                key={comic.id}
+                spacing={12}
+                padding={12}
+                frame={{ maxWidth: "infinity", alignment: "leading" }}
+                background={{
+                  style: "secondarySystemBackground",
+                  shape: { type: "rect", cornerRadius: 16, style: "continuous" },
+                }}
+              >
                 <NavigationLink destination={<DetailView comic={comic} />}>
                   <ComicRow comic={comic} />
                 </NavigationLink>
                 <Spacer />
                 <Button
+                  buttonStyle="bordered"
                   title="取消收藏"
                   action={() => {
                     Library.removeFavorite(comic.id)
@@ -116,7 +155,7 @@ export function ShelfView() {
             ))
           )}
 
-          <Button title="刷新书架" action={refresh} />
+          <Button buttonStyle="bordered" title="刷新书架" action={refresh} />
         </VStack>
       </ScrollView>
     </RootShell>

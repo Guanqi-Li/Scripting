@@ -53,7 +53,7 @@ export function ComicsView() {
   return (
     <RootShell title="漫画">
     <ScrollView>
-      <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 96 }}>
+      <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 78 }}>
         <Picker
           title="分类"
           pickerStyle="segmented"
