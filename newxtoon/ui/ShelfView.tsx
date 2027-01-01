@@ -3,6 +3,7 @@
 
 import {
   Button,
+  DragGesture,
   HStack,
   Image,
   Picker,
@@ -105,19 +106,18 @@ export function ShelfView() {
           alignment="leading"
           spacing={14}
           padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 78 }}
-          onDragGesture={{
+          simultaneousGesture={DragGesture({
             minDistance: 24,
             coordinateSpace: "global",
-            onEnded: (details: {
-              translation: { width: number; height: number }
-            }) => {
+          }).onEnded(
+            (details: { translation: { width: number; height: number } }) => {
               const { width, height } = details.translation
               if (Math.abs(width) < 60 || Math.abs(width) < Math.abs(height) * 1.5)
                 return
               // 左滑到阅读历史，右滑回我的收藏
               setTab(width < 0 ? "history" : "favorites")
-            },
-          }}
+            }
+          )}
         >
           <HStack spacing={10} frame={{ maxWidth: "infinity" }}>
             <Picker

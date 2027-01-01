@@ -123,7 +123,7 @@ export function DetailView({ comic }: { comic: Comic }) {
     <ZStack
       alignment="topLeading"
       frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
-      ignoresSafeArea={{ regions: "container", edges: "top" }}
+      ignoresSafeArea={{ regions: "container", edges: ["top", "bottom"] }}
       background="systemGroupedBackground"
       navigationBarVisibility="hidden"
       toolbarVisibility={{ visibility: "hidden", bars: ["tabBar", "bottomBar"] }}
@@ -276,7 +276,7 @@ export function DetailView({ comic }: { comic: Comic }) {
                 buttonStyle="plain"
                 action={() => setReading({ chapter, page: 0 })}
               >
-                <HStack spacing={8} padding={{ vertical: 13 }} frame={{ maxWidth: "infinity" }}>
+                <HStack spacing={8} padding={{ vertical: 13 }} frame={{ maxWidth: "infinity" }} contentShape="rect">
                   <Text foregroundStyle="label">{translateFixed(chapter.title)}</Text>
                   {readIds.includes(chapter.chapterId) ? (
                     <Text font="caption" foregroundStyle="secondaryLabel">

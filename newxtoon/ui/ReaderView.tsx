@@ -123,15 +123,7 @@ export function ReaderView({
   }
 
   function toggleCatalog(open: boolean) {
-    // Animation/withAnimation 是 runtime 全局，不是 scripting 导入
-    const runtime = globalThis as any
-    if (runtime.withAnimation && runtime.Animation) {
-      runtime.withAnimation(runtime.Animation.easeInOut(0.28), () =>
-        setShowCatalog(open)
-      )
-    } else {
-      setShowCatalog(open)
-    }
+    setShowCatalog(open)
     if (open && catalog.length === 0 && !catalogLoading) {
       setCatalogLoading(true)
       const cached = Library.cachedChapters(comic.id)
@@ -294,15 +286,15 @@ export function ReaderView({
               <Text font="subheadline" foregroundStyle="tertiaryLabel">上一章</Text>
             )}
             <Spacer />
-            <Button buttonStyle="plain" action={() => toggleCatalog(true)}>
-              <Text
-                font="subheadline"
-                foregroundStyle="label"
-                padding={{ horizontal: 18, vertical: 8 }}
-              >
-                目录
-              </Text>
-            </Button>
+            <Text
+              font="subheadline"
+              foregroundStyle="label"
+              padding={{ horizontal: 18 }}
+              contentShape="rect"
+              onTapGesture={() => toggleCatalog(true)}
+            >
+              目录
+            </Text>
             <Spacer />
             {currentSegment?.page.next ? (
               <Button
@@ -361,6 +353,7 @@ export function ReaderView({
                       spacing={8}
                       padding={{ horizontal: 16, vertical: 13 }}
                       frame={{ maxWidth: "infinity", alignment: "leading" }}
+                      contentShape="rect"
                     >
                       <Text
                         font="subheadline"
