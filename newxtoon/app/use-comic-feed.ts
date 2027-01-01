@@ -1,7 +1,7 @@
 // app/use-comic-feed.ts — 调度层：作品列表的分页/筛选/竞态，UI 只拿状态和意图。
 
 import { useEffect, useRef, useState } from "scripting"
-import type { Comic, ListParams } from "../domain/types"
+import type { Comic, FilterOptions, ListParams } from "../domain/types"
 import { loadComicList } from "../services/client"
 
 export const DEFAULT_PARAMS: ListParams = {
@@ -9,6 +9,8 @@ export const DEFAULT_PARAMS: ListParams = {
   sort: "",
   weekday: "",
   status: "",
+  genre: "",
+  platform: "",
   query: "",
 }
 
@@ -18,6 +20,8 @@ export function useComicFeed(initial: ListParams) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [hasMore, setHasMore] = useState(true)
+  const [total, setTotal] = useState(0)
+  const [filters, setFilters] = useState<FilterOptions>({ genres: [], platforms: [] })
   const pageRef = useRef(1)
   const generationRef = useRef(0)
   const loadingRef = useRef(false)
@@ -32,6 +36,10 @@ export function useComicFeed(initial: ListParams) {
       const result = await loadComicList(nextPage, nextParams)
       if (generation !== generationRef.current) return // 过期响应丢弃
       setHasMore(result.comics.length >= 12)
+      if (result.total > 0) setTotal(result.total)
+      if (result.filters.genres.length > 0 || result.filters.platforms.length > 0) {
+        setFilters(result.filters)
+      }
       if (result.comics.length === 0 && nextPage === 1) {
         setError(nextParams.query ? "没搜到作品，换个关键词试试。" : "这一页没解析到作品。")
       }
@@ -63,6 +71,8 @@ export function useComicFeed(initial: ListParams) {
     loading,
     error,
     hasMore,
+    total,
+    filters,
     reload: (nextParams: ListParams) => load(1, nextParams),
     loadMore: () => {
       if (hasMore) load(pageRef.current + 1, params)

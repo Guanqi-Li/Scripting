@@ -1,6 +1,6 @@
 // services/parser.ts — 数据层（解析）：HTML -> domain 类型。纯函数，不发请求、不碰 UI。
 
-import type { Chapter, ChapterPage, Comic, DetailInfo } from "../domain/types"
+import type { Chapter, ChapterPage, Comic, DetailInfo, FilterOptions } from "../domain/types"
 
 export function decodeEntities(text: string): string {
   return text
@@ -44,10 +44,65 @@ export function parseComicList(html: string): Comic[] {
     const title = stripTags(h3) || altTitle
     if (!title) continue
     const p = block.match(/<p\b[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? ""
+    const aria = attr(match[0].slice(0, match[0].indexOf(">") + 1), "aria-label")
+    const ariaParts = aria.split(",").map((part) => part.trim())
     seen.add(id)
-    comics.push({ id, title, cover, latest: stripTags(p) })
+    comics.push({
+      id,
+      title,
+      cover,
+      latest: stripTags(p),
+      categoryLabel: ariaParts.length >= 3 ? ariaParts[ariaParts.length - 2] : undefined,
+      platform: ariaParts.length >= 3 ? ariaParts[ariaParts.length - 1] : undefined,
+    })
   }
   return comics
+}
+
+
+// 首页「최근 30일 인기 신작」Top 10：#ranking-list 区块，卡片带 ranking-number
+export function parseRanking(html: string): Comic[] {
+  const start = html.indexOf('id="ranking-list"')
+  if (start < 0) return []
+  const rest = html.slice(start)
+  const end = rest.indexOf("<h2")
+  const section = end > 0 ? rest.slice(0, end) : rest
+  const comics = parseComicList(section)
+  const ranks = [...section.matchAll(/ranking-number[^>]*>(\d+)</g)].map((m) => Number(m[1]))
+  comics.forEach((comic, index) => {
+    comic.rank = ranks[index] ?? index + 1
+  })
+  return comics.slice(0, 10)
+}
+
+// 列表页总数：「작품 목록 8540」
+export function parseTotalCount(html: string): number {
+  const match = html.match(/작품 목록[\s\S]{0,200}?>([\d,]+)</)
+  return match ? Number(match[1].replace(/,/g, "")) : 0
+}
+
+// 详细筛选里的类型/平台选项：从列表页筛选链接解析，网站改了也不用改代码
+export function parseFilterOptions(html: string): FilterOptions {
+  const genres: { value: string; label: string }[] = []
+  const platforms: { value: string; label: string }[] = []
+  const seenGenre = new Set<string>()
+  const seenPlatform = new Set<string>()
+  const linkRe = /<a\b[^>]*href="(?:https:\/\/newxtoon5\.com)?\/comics\?(genre|platform)=([^"&]+)"[^>]*>([\s\S]*?)<\/a>/g
+  let match: RegExpExecArray | null
+  while ((match = linkRe.exec(html)) !== null) {
+    const [, kind, value, inner] = match
+    const label = stripTags(inner)
+    if (!label) continue
+    if (kind === "genre" && !seenGenre.has(value)) {
+      seenGenre.add(value)
+      genres.push({ value, label })
+    }
+    if (kind === "platform" && !seenPlatform.has(value)) {
+      seenPlatform.add(value)
+      platforms.push({ value, label })
+    }
+  }
+  return { genres, platforms }
 }
 
 export function episodeNumber(title: string): number {
@@ -98,7 +153,37 @@ export function parseDetailInfo(html: string): DetailInfo {
       ""
     return attr(tag, "content")
   }
-  return { description: meta("og:description"), cover: meta("og:image") }
+  // 详情头图区（页面里第一处 data-comic-genres 之前是本作信息，后面是推荐作品）
+  const genreStart = html.indexOf("data-comic-genres")
+  const head = genreStart > 0 ? html.slice(0, genreStart) : html.slice(0, 60000)
+  const authorLinks = [...head.matchAll(/<a\b[^>]*href="[^"]*\/search\?q=[^"]*"[^>]*>([\s\S]*?)<\/a>/g)]
+    .map((m) => stripTags(m[1]))
+    .filter(Boolean)
+  const platformMatch = head.match(/platforms\/logos\/[^"]*"[^>]*>\s*<span>([^<]+)<\/span>/)
+  const categoryMatch = head.match(/<span>(일반만화|성인만화|BL·GL)<\/span>/)
+  let tags: string[] = []
+  if (genreStart > 0) {
+    const genreSection = html.slice(genreStart, genreStart + 4000)
+    tags = [...genreSection.matchAll(/genre=\d+"[^>]*>\s*#([^<]+?)\s*<\/a>/g)].map((m) =>
+      decodeEntities(m[1].trim())
+    )
+  }
+  const description =
+    stripTags(html.match(/data-comic-description>([\s\S]*?)<\/p>/)?.[1] ?? "") ||
+    meta("og:description")
+  const scheduleMatch = html.match(/<strong[^>]*>([월화수목금토일·]+요일)<\/strong>\s*연재/)
+  const schedule = scheduleMatch ? `${scheduleMatch[1]} 연재` : ""
+  const status = html.match(/<strong[^>]*>(연재중|완결|휴재)<\/strong>/)?.[1] ?? ""
+  return {
+    description,
+    cover: meta("og:image"),
+    author: [...new Set(authorLinks)].join(", "),
+    platform: platformMatch ? decodeEntities(platformMatch[1].trim()) : "",
+    categoryLabel: categoryMatch ? categoryMatch[1] : "",
+    tags,
+    schedule,
+    status,
+  }
 }
 
 // 章节页：正文图在 quicksharefiles.top 的 /chapters/ 或 /toon/ 路径下，

@@ -1,7 +1,7 @@
 // services/client.ts — 数据层（请求）：只管把页面拿回来并交给 parser，不碰 UI 状态。
 
-import type { Chapter, Comic, DetailInfo, ListParams } from "../domain/types"
-import { parseChapterPage, parseChapters, parseComicList, parseDetailInfo, sortChaptersAscending } from "./parser"
+import type { Chapter, Comic, DetailInfo, FilterOptions, ListParams } from "../domain/types"
+import { parseChapterPage, parseChapters, parseComicList, parseDetailInfo, parseFilterOptions, parseRanking, parseTotalCount, sortChaptersAscending } from "./parser"
 
 export const BASE = "https://newxtoon5.com"
 
@@ -30,6 +30,8 @@ export function buildListUrl(page: number, params: ListParams): string {
   if (params.sort) parts.push(`sort=${encodeURIComponent(params.sort)}`)
   if (params.weekday) parts.push(`weekday=${encodeURIComponent(params.weekday)}`)
   if (params.status) parts.push(`status=${encodeURIComponent(params.status)}`)
+  if (params.genre) parts.push(`genre=${encodeURIComponent(params.genre)}`)
+  if (params.platform) parts.push(`platform=${encodeURIComponent(params.platform)}`)
   if (page > 1) parts.push(`page=${page}`)
   return parts.length ? `${BASE}/comics?${parts.join("&")}` : `${BASE}/comics`
 }
@@ -37,9 +39,20 @@ export function buildListUrl(page: number, params: ListParams): string {
 export async function loadComicList(
   page: number,
   params: ListParams
-): Promise<{ comics: Comic[]; htmlLength: number }> {
+): Promise<{ comics: Comic[]; total: number; filters: FilterOptions; htmlLength: number }> {
   const html = await fetchText(buildListUrl(page, params))
-  return { comics: parseComicList(html), htmlLength: html.length }
+  return {
+    comics: parseComicList(html),
+    total: parseTotalCount(html),
+    filters: parseFilterOptions(html),
+    htmlLength: html.length,
+  }
+}
+
+// 首页人气新作榜 Top 10
+export async function loadRanking(): Promise<Comic[]> {
+  const html = await fetchText(BASE + "/")
+  return parseRanking(html)
 }
 
 // 详情页：章节入口 href="/comics/{comicId}/chapters/{chapterId}"

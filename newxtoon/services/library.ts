@@ -60,6 +60,18 @@ export const Library = {
   readChapters(comicId: string): string[] {
     return storageGet<string[]>(`read:${comicId}`, [])
   },
+  recentSearches(): string[] {
+    return storageGet<string[]>("recentSearches", [])
+  },
+  recordSearch(keyword: string) {
+    const word = keyword.trim()
+    if (!word) return
+    const rest = Library.recentSearches().filter((item) => item !== word)
+    storageSet("recentSearches", [word, ...rest].slice(0, 10))
+  },
+  clearSearches() {
+    storageSet("recentSearches", [])
+  },
   cachedChapters(comicId: string): Chapter[] {
     return storageGet<Chapter[]>(`chapters:${comicId}`, [])
   },

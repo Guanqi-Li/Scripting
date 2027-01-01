@@ -27,6 +27,8 @@ export function DetailView({ comic }: { comic: Comic }) {
   const [error, setError] = useState("")
   const [status, setStatus] = useState("")
   const [description, setDescription] = useState("")
+  const [meta, setMeta] = useState<string[]>([])
+  const [tags, setTags] = useState<string[]>([])
   const [cover, setCover] = useState(comic.cover)
   const [favorite, setFavorite] = useState(() => Library.isFavorite(comic.id))
   const [readIds, setReadIds] = useState<string[]>(() => Library.readChapters(comic.id))
@@ -44,6 +46,16 @@ export function DetailView({ comic }: { comic: Comic }) {
     try {
       const result = await loadDetail(comic)
       setDescription(result.info.description)
+      setMeta(
+        [
+          result.info.author,
+          result.info.platform ? translateFixed(result.info.platform) : "",
+          result.info.categoryLabel ? translateFixed(result.info.categoryLabel) : "",
+          result.info.schedule ? translateFixed(result.info.schedule) : "",
+          result.info.status ? translateFixed(result.info.status) : "",
+        ].filter(Boolean)
+      )
+      setTags(result.info.tags)
       if (result.info.cover) setCover(result.info.cover)
       if (cached.length === 0) {
         setChapters(result.chapters)
@@ -113,6 +125,11 @@ export function DetailView({ comic }: { comic: Comic }) {
                 {`最新 ${translateFixed(comic.latest)}`}
               </Text>
             ) : null}
+            {meta.length > 0 ? (
+              <Text font="caption" foregroundStyle="secondaryLabel">
+                {meta.join(" · ")}
+              </Text>
+            ) : null}
             {chapters.length > 0 ? (
               <Text font="caption" foregroundStyle="secondaryLabel">
                 {`共 ${chapters.length} 话 · 已读 ${readIds.length} 话`}
@@ -125,6 +142,11 @@ export function DetailView({ comic }: { comic: Comic }) {
             />
           </VStack>
         </HStack>
+        {tags.length > 0 ? (
+          <Text font="caption" foregroundStyle="secondaryLabel">
+            {tags.map((tag) => `#${translateFixed(tag)}`).join("  ")}
+          </Text>
+        ) : null}
         {description ? <Text font="caption">{description}</Text> : null}
         <HStack spacing={24}>
           {lastEntry ? (

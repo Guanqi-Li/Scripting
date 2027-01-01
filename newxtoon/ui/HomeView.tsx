@@ -1,145 +1,131 @@
-// ui/HomeView.tsx — UI 层：主页。分类文字页签（下划线指示）+ 筛选 chips + 三列封面网格无限滚动。
+// ui/HomeView.tsx — UI 层：主页，按网站首页来，只留「近30天人气新作」Top 10 榜。
+// 竖排榜单：大排名数字 + 封面 + 标题 + 最新话/平台，点进详情。
 
 import {
   Button,
   HStack,
-  Picker,
+  Image,
   ProgressView,
-  RoundedRectangle,
   ScrollView,
+  Spacer,
   Text,
   VStack,
+  useEffect,
+  useState,
 } from "scripting"
-import { DEFAULT_PARAMS, useComicFeed } from "../app/use-comic-feed"
+import { translateFixed } from "../domain/format"
+import type { Comic } from "../domain/types"
+import { loadRanking } from "../services/client"
 import { rootToolbar } from "./chrome"
-import { ComicGrid } from "./ComicGrid"
-
-const CATEGORIES = [
-  { value: "", label: "普通" },
-  { value: "BL·GL", label: "BL·GL" },
-  { value: "성인", label: "成人" },
-]
+import { ComicCover } from "./ComicGrid"
+import { DetailView } from "./DetailView"
 
 export function HomeView() {
-  const feed = useComicFeed(DEFAULT_PARAMS)
-  const { params } = feed
+  const [ranking, setRanking] = useState<Comic[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+  const [selected, setSelected] = useState<Comic | null>(null)
+
+  async function load() {
+    setLoading(true)
+    setError("")
+    try {
+      const result = await loadRanking()
+      setRanking(result)
+      if (result.length === 0) setError("榜单没解析到作品。")
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    load()
+  }, [])
 
   return (
-    <VStack
-      spacing={0}
+    <ScrollView
       navigationBarTitleDisplayMode="inline"
       toolbar={rootToolbar("New XTOON")}
+      navigationDestination={{
+        isPresented: selected !== null,
+        onChanged: (presented: boolean) => {
+          if (!presented) setSelected(null)
+        },
+        content: selected ? <DetailView comic={selected} /> : <VStack />,
+      }}
     >
-      <ScrollView
-        axes="horizontal"
-        scrollIndicator="hidden"
-        fixedSize={{ horizontal: false, vertical: true }}
-      >
-        <HStack spacing={28} padding={{ horizontal: 16 }}>
-          {CATEGORIES.map((category) => {
-            const selected = params.category === category.value
-            return (
-              <Button
-                key={category.label}
-                buttonStyle="plain"
-                accessibilityAddTraits={selected ? "isSelected" : undefined}
-                action={() => feed.reload({ ...params, category: category.value })}
-              >
-                <VStack
-                  frame={{ minHeight: 44 }}
-                  overlay={
-                    selected
-                      ? {
-                          alignment: "bottom",
-                          content: (
-                            <RoundedRectangle
-                              cornerRadius={1.5}
-                              fill="label"
-                              frame={{ height: 2 }}
-                            />
-                          ),
-                        }
-                      : undefined
+      <VStack alignment="leading" spacing={16} padding={{ horizontal: 16, top: 12, bottom: 24 }}>
+        <VStack alignment="leading" spacing={2}>
+          <Text font="title2" fontWeight="bold">
+            近30天人气新作
+          </Text>
+          <Text font="caption" foregroundStyle="secondaryLabel">
+            Top 10
+          </Text>
+        </VStack>
+
+        {loading ? (
+          <HStack spacing={12}>
+            <ProgressView progressViewStyle="circular" />
+            <Text>加载中…</Text>
+          </HStack>
+        ) : null}
+        {error ? (
+          <VStack alignment="leading" spacing={8}>
+            <Text>{error}</Text>
+            <Button title="重试" action={load} />
+          </VStack>
+        ) : null}
+
+        <VStack alignment="leading" spacing={14}>
+          {ranking.map((comic) => (
+            <Button
+              key={comic.id}
+              buttonStyle="plain"
+              action={() => setSelected(comic)}
+            >
+              <HStack alignment="center" spacing={14} contentShape="rect">
+                <Text
+                  font="largeTitle"
+                  fontWeight="black"
+                  foregroundStyle={
+                    (comic.rank ?? 99) <= 3 ? "systemBlue" : "tertiaryLabel"
                   }
+                  frame={{ width: 44, alignment: "center" }}
                 >
+                  {String(comic.rank ?? "")}
+                </Text>
+                <VStack frame={{ width: 62 }}>
+                  <ComicCover url={comic.cover} />
+                </VStack>
+                <VStack alignment="leading" spacing={4}>
                   <Text
-                    font="body"
-                    fontWeight={selected ? "semibold" : "regular"}
-                    foregroundStyle={selected ? "label" : "secondaryLabel"}
-                    lineLimit={1}
-                    fixedSize={{ horizontal: true, vertical: false }}
-                    padding={{ bottom: 6 }}
+                    font="headline"
+                    lineLimit={2}
+                    multilineTextAlignment="leading"
+                    frame={{ maxWidth: "infinity", alignment: "leading" }}
                   >
-                    {category.label}
+                    {comic.title}
+                  </Text>
+                  <Text font="caption" foregroundStyle="secondaryLabel" lineLimit={1}>
+                    {[
+                      comic.latest ? translateFixed(comic.latest) : "",
+                      comic.platform ? translateFixed(comic.platform) : "",
+                      comic.categoryLabel ? translateFixed(comic.categoryLabel) : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </Text>
                 </VStack>
-              </Button>
-            )
-          })}
-        </HStack>
-      </ScrollView>
-
-      <ScrollView>
-        <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: 8, bottom: 24 }}>
-          <HStack spacing={16}>
-            <Picker
-              title="排序"
-              pickerStyle="menu"
-              value={params.sort}
-              onChanged={(sort: string) => feed.reload({ ...params, sort })}
-            >
-              <Text tag="">最新</Text>
-              <Text tag="popular">热门</Text>
-            </Picker>
-            <Picker
-              title="星期"
-              pickerStyle="menu"
-              value={params.weekday}
-              onChanged={(weekday: string) => feed.reload({ ...params, weekday })}
-            >
-              <Text tag="">全部星期</Text>
-              <Text tag="월">周一</Text>
-              <Text tag="화">周二</Text>
-              <Text tag="수">周三</Text>
-              <Text tag="목">周四</Text>
-              <Text tag="금">周五</Text>
-              <Text tag="토">周六</Text>
-              <Text tag="일">周日</Text>
-              <Text tag="완결">完结</Text>
-            </Picker>
-            <Picker
-              title="状态"
-              pickerStyle="menu"
-              value={params.status}
-              onChanged={(status: string) => feed.reload({ ...params, status })}
-            >
-              <Text tag="">全部状态</Text>
-              <Text tag="연재중">连载中</Text>
-              <Text tag="완결">完结</Text>
-            </Picker>
-          </HStack>
-
-          <ComicGrid comics={feed.comics} onReachEnd={feed.loadMore} />
-
-          {feed.loading ? (
-            <HStack spacing={12}>
-              <ProgressView progressViewStyle="circular" />
-              <Text>加载中…</Text>
-            </HStack>
-          ) : null}
-          {feed.error ? (
-            <VStack alignment="leading" spacing={8}>
-              <Text>{feed.error}</Text>
-              <Button title="重试" action={feed.retry} />
-            </VStack>
-          ) : null}
-          {!feed.loading && !feed.hasMore && feed.comics.length > 0 ? (
-            <Text font="caption" foregroundStyle="secondaryLabel">
-              已经到底了
-            </Text>
-          ) : null}
+                <Spacer />
+                <Image systemName="chevron.right" font="caption" foregroundStyle="tertiaryLabel" />
+              </HStack>
+            </Button>
+          ))}
         </VStack>
-      </ScrollView>
-    </VStack>
+      </VStack>
+    </ScrollView>
   )
 }
