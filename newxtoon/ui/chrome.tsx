@@ -1,5 +1,7 @@
-// ui/chrome.tsx — UI 层：根页面外壳。隐藏系统导航栏，顶部是一条顶栏：
-// 只做透明度渐变（不加模糊），渐变在栏内部收尾、最底下一两个像素全透明；
+// ui/chrome.tsx — UI 层：根页面外壳与顶部渐变。
+// 双层错位材质：整段 ultraThinMaterial 轻度虚化，上半段叠 regularMaterial
+// 深度虚化，各自平滑透明遮罩，形成「清晰 → 轻模糊 → 重模糊」渐进感；
+// 底色遮罩浓度低，只保证状态栏清晰，不遮死毛玻璃。
 // 大标题靠左纯文字，× 退出靠右玻璃圆钮。内容从栏下面滑过。
 
 import {
@@ -17,9 +19,17 @@ import {
 
 export const ROOT_TOP_INSET = 112
 const BAR_HEIGHT = 104
+const BLUR_HEIGHT = 136
+
+function smoothMaskColors() {
+  return Array.from({ length: 25 }, (_, i) => {
+    const x = i / 24
+    return `rgba(255,255,255,${(1 - x * x * (3 - 2 * x)).toFixed(3)})`
+  })
+}
 
 export function TopGradient({
-  height = BAR_HEIGHT,
+  height = BLUR_HEIGHT,
   grouped = false,
 }: {
   height?: number
@@ -28,14 +38,12 @@ export function TopGradient({
   const dark = useColorScheme() === "dark"
   // grouped 匹配详情页 systemGroupedBackground（浅 #F2F2F7 / 深 #000000）
   const base = dark ? "0,0,0" : grouped ? "242,242,247" : "255,255,255"
-  const maskColors = Array.from({ length: 25 }, (_, i) => {
-    const x = i / 24
-    return `rgba(255,255,255,${(1 - x * x * (3 - 2 * x)).toFixed(3)})`
-  })
+  const maskColors = smoothMaskColors()
+  const deepHeight = Math.round(height * 0.72)
   const gradient = Array.from({ length: 25 }, (_, i) => {
     const t = i / 24
     const x = Math.min(1, Math.max(0, (t - 0.3) / 0.7))
-    const alpha = 0.55 * (1 - x * x * (3 - 2 * x))
+    const alpha = 0.45 * (1 - x * x * (3 - 2 * x))
     return { color: `rgba(${base},${alpha.toFixed(3)})`, location: t }
   })
   return (
@@ -51,6 +59,21 @@ export function TopGradient({
         mask={
           <Rectangle
             frame={{ maxWidth: "infinity", height }}
+            fill={{
+              colors: maskColors,
+              startPoint: "top",
+              endPoint: "bottom",
+            }}
+          />
+        }
+        allowsHitTesting={false}
+      />
+      <Rectangle
+        frame={{ maxWidth: "infinity", height: deepHeight }}
+        fill="regularMaterial"
+        mask={
+          <Rectangle
+            frame={{ maxWidth: "infinity", height: deepHeight }}
             fill={{
               colors: maskColors,
               startPoint: "top",
@@ -82,20 +105,6 @@ export function RootShell({
   trailing?: JSX.Element
   children: JSX.Element
 }) {
-  const dark = useColorScheme() === "dark"
-  const base = dark ? "0,0,0" : "255,255,255"
-  // 像 Muse 顶栏那样：毛玻璃模糊 + 底色，越往下越淡、栏底全透明。
-  // 遮罩逐像素均匀递增透明度；底色上段保持浓度、末段逐像素淡出。
-  const maskColors = Array.from({ length: 25 }, (_, i) => {
-    const x = i / 24
-    return `rgba(255,255,255,${(1 - x * x * (3 - 2 * x)).toFixed(3)})`
-  })
-  const gradient = Array.from({ length: 25 }, (_, i) => {
-    const t = i / 24
-    const x = Math.min(1, Math.max(0, (t - 0.3) / 0.7))
-    const alpha = 0.95 * (1 - x * x * (3 - 2 * x))
-    return { color: `rgba(${base},${alpha.toFixed(3)})`, location: t }
-  })
   return (
     <ZStack
       alignment="topLeading"
@@ -107,33 +116,10 @@ export function RootShell({
       {children}
       <ZStack
         alignment="topLeading"
-        frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}
+        frame={{ maxWidth: "infinity", height: BLUR_HEIGHT }}
         ignoresSafeArea={{ regions: "container", edges: "top" }}
       >
-        <Rectangle
-          frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}
-          fill="ultraThinMaterial"
-          mask={
-            <Rectangle
-              frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}
-              fill={{
-                colors: maskColors,
-                startPoint: "top",
-                endPoint: "bottom",
-              }}
-            />
-          }
-          allowsHitTesting={false}
-        />
-        <Rectangle
-          frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}
-          fill={{
-            gradient,
-            startPoint: { x: 0.5, y: 0 },
-            endPoint: { x: 0.5, y: 1 },
-          }}
-          allowsHitTesting={false}
-        />
+        <TopGradient height={BLUR_HEIGHT} />
         <VStack spacing={0} frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}>
           <Spacer />
           <HStack

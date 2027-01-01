@@ -21,7 +21,6 @@ import { translateFixed } from "../domain/format"
 import type { Chapter, Comic } from "../domain/types"
 import { loadDetail, loadFullChapters } from "../services/client"
 import { Library } from "../services/library"
-import { TopGradient } from "./chrome"
 import { ReaderView } from "./ReaderView"
 
 export function DetailView({ comic }: { comic: Comic }) {
@@ -131,10 +130,6 @@ export function DetailView({ comic }: { comic: Comic }) {
       navigationTitle={comic.title}
       navigationBarTitleDisplayMode="inline"
       toolbarVisibility={{ visibility: "hidden", bars: ["tabBar", "bottomBar"] }}
-      toolbarBackgroundVisibility={{
-        visibility: "hidden",
-        bars: ["navigationBar"],
-      }}
       navigationDestination={{
         isPresented: reading !== null,
         onChanged: (presented: boolean) => {
@@ -298,15 +293,6 @@ export function DetailView({ comic }: { comic: Comic }) {
         </LazyVStack>
       </VStack>
     </ScrollView>
-      <VStack
-        spacing={0}
-        frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
-        ignoresSafeArea={{ regions: "container", edges: "top" }}
-        allowsHitTesting={false}
-      >
-        <TopGradient height={132} grouped />
-        <Spacer />
-      </VStack>
     </ZStack>
   )
 }
