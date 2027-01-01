@@ -5,7 +5,7 @@
 // session contract and forwards intent via callbacks.
 
 import {
-  AVPlayerView, Button, GeometryReader, HStack, Image, Menu,
+  AVPlayerView, Button, GeometryReader, HStack, Image,
   Spacer, Text, VStack, ZStack, useObservable,
 } from "scripting"
 import type { PlayerSessionContract } from "./domain/player"
@@ -17,6 +17,7 @@ import {
   CenterIconButton, PlayerIconButton,
 } from "./ui/components/player/PlayerButtons"
 import { ProgressRow } from "./ui/components/player/ProgressRow"
+import { SpeedPanel } from "./ui/components/player/SpeedPanel"
 import { animate } from "./ui/animation"
 import { Pressable } from "./ui/components/Pressable"
 import { useSession } from "./ui/components/player/use-session"
@@ -31,6 +32,8 @@ export function FullscreenPlayerView({ session, onDismiss }: {
   const panelPresented = useObservable(false)
   const airplaySheet = useObservable(false)
   const airplayPanel = useObservable(false)
+  const speedSheet = useObservable(false)
+  const speedPanel = useObservable(false)
   const episode = session.currentEpisode
 
   // 全屏方向按视频本身：拉流/就绪时已从本地读好尺寸并缓存，进全屏
@@ -171,7 +174,32 @@ export function FullscreenPlayerView({ session, onDismiss }: {
                   contentShape="capsule"
                   opacity={session.episodes.length ? 1 : 0.35}>选集</Text>
               </Pressable>
-              <Menu frame={{ maxWidth: "infinity" }} label={
+              {/* 倍速用自己的面板不用系统 Menu：Menu 没有打开/关闭
+                  回调，选的时候状态栏 3 秒就全收了（真机反馈）。
+                  自己的面板打开期间不自动收回，选完/收起后
+                  再等 3 秒收。 */}
+              <Pressable cornerRadius={999}
+                  frame={{ maxWidth: "infinity" }}
+                  action={() => {
+                    session.setPanelOpen(true)
+                    if (orientationPortrait === false) {
+                      animate(() => speedPanel.setValue(true))
+                    } else {
+                      speedSheet.setValue(true)
+                    }
+                  }}
+                  sheet={{
+                    isPresented: speedSheet.value,
+                    onChanged: (presented: boolean) => {
+                      speedSheet.setValue(presented)
+                      if (!presented) {
+                        session.setPanelOpen(false)
+                        session.showControls()
+                      }
+                    },
+                    content: <SpeedPanel session={session}
+                      onClose={() => speedSheet.setValue(false)} />,
+                  }}>
                 <Text font="subheadline" foregroundStyle="white"
                   padding={{ horizontal: 16, vertical: 11 }}
                   frame={{ maxWidth: "infinity", alignment: "center" }}
@@ -179,13 +207,7 @@ export function FullscreenPlayerView({ session, onDismiss }: {
                   contentShape="capsule">
                   {`倍速 ${session.speed}x`}
                 </Text>
-              }>
-                {[0.5, 1, 2, 3].map(value =>
-                  <Button key={value} title={`${value} 倍速`}
-                    systemImage={session.speed === value
-                      ? "checkmark" : undefined}
-                    action={() => session.setSpeed(value)} />)}
-              </Menu>
+              </Pressable>
               {/* 投屏入口是自己的面板：竖屏底部 sheet 从下往上推，
                   横屏右侧半框从右往左推；面板里嵌系统 AirPlay
                   按钮点开设备菜单。系统菜单本身改不了位置。 */}
@@ -230,14 +252,15 @@ export function FullscreenPlayerView({ session, onDismiss }: {
           {/* 点面板外的视频区域自动缩回，不必点关闭按钮。 */}
           <ZStack
               frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
-              background={panelPresented.value || airplayPanel.value
+              background={panelPresented.value || airplayPanel.value || speedPanel.value
                 ? "rgba(0,0,0,0.35)" : "rgba(0,0,0,0)"}
               contentShape="rect"
-              allowsHitTesting={panelPresented.value || airplayPanel.value}
+              allowsHitTesting={panelPresented.value || airplayPanel.value || speedPanel.value}
               onTapGesture={() => {
                 animate(() => {
                   panelPresented.setValue(false)
                   airplayPanel.setValue(false)
+                  speedPanel.setValue(false)
                 })
                 session.setPanelOpen(false)
                 session.showControls()
@@ -246,10 +269,19 @@ export function FullscreenPlayerView({ session, onDismiss }: {
               padding={{ top: 12, bottom: 12, trailing: 12 }}
               frame={{ width: 400, maxHeight: "infinity" }}
               offset={{
-                x: panelPresented.value || airplayPanel.value ? 0 : 400,
+                // 关时推到 440：400 时液态玻璃边缘在右屏边露一条。
+                x: panelPresented.value || airplayPanel.value ||
+                  speedPanel.value ? 0 : 440,
                 y: 0,
               }}>
-            {airplayPanel.value
+            {speedPanel.value
+              ? <SpeedPanel session={session} side
+                  onClose={() => {
+                    animate(() => speedPanel.setValue(false))
+                    session.setPanelOpen(false)
+                    session.showControls()
+                  }} />
+              : airplayPanel.value
               ? <AirPlayPanel side />
               : <EpisodeSheet session={session} side
                   onClose={() => {
