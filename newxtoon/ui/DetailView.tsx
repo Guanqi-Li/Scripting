@@ -10,6 +10,7 @@ import {
   Picker,
   ProgressView,
   Rectangle,
+  Script,
   ScrollView,
   Spacer,
   Text,
@@ -317,12 +318,41 @@ export function DetailView({ comic }: { comic: Comic }) {
             />
           </Button>
           <Spacer />
+          <Button
+            accessibilityLabel="退出"
+            buttonStyle="plain"
+            action={() => Script.exit()}
+          >
+            <Image
+              systemName="xmark"
+              font="subheadline"
+              frame={{ width: 38, height: 38 }}
+              glassEffect
+            />
+          </Button>
         </HStack>
-        <Text font="headline" lineLimit={1} padding={{ horizontal: 52 }}>
-          {comic.title}
-        </Text>
       </ZStack>
     </VStack>
+    <Rectangle
+      fill="rgba(0,0,0,0.001)"
+      frame={{ width: 24, maxHeight: "infinity" }}
+      ignoresSafeArea={{ regions: "container", edges: "top" }}
+      onDragGesture={{
+        minDistance: 12,
+        coordinateSpace: "global",
+        onEnded: (details: {
+          translation: { width: number; height: number }
+        }) => {
+          if (
+            details.translation.width > 70 &&
+            Math.abs(details.translation.width) >
+              Math.abs(details.translation.height) * 1.5
+          ) {
+            dismiss()
+          }
+        },
+      }}
+    />
     </ZStack>
   )
 }

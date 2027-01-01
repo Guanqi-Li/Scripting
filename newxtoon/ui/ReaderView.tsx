@@ -2,7 +2,6 @@
 // 轻点切换控制栏；读到章末自动接下一章；后续图片预加载；按页记录进度，续读恢复页码。
 
 import {
-  Animation,
   Button,
   Divider,
   HStack,
@@ -16,7 +15,6 @@ import {
   VStack,
   ZStack,
   useEffect,
-  withAnimation,
   useRef,
   useState,
 } from "scripting"
@@ -125,7 +123,15 @@ export function ReaderView({
   }
 
   function toggleCatalog(open: boolean) {
-    withAnimation(Animation.easeInOut(0.28), () => setShowCatalog(open))
+    // Animation/withAnimation 是 runtime 全局，不是 scripting 导入
+    const runtime = globalThis as any
+    if (runtime.withAnimation && runtime.Animation) {
+      runtime.withAnimation(runtime.Animation.easeInOut(0.28), () =>
+        setShowCatalog(open)
+      )
+    } else {
+      setShowCatalog(open)
+    }
     if (open && catalog.length === 0 && !catalogLoading) {
       setCatalogLoading(true)
       const cached = Library.cachedChapters(comic.id)
@@ -289,7 +295,13 @@ export function ReaderView({
             )}
             <Spacer />
             <Button buttonStyle="plain" action={() => toggleCatalog(true)}>
-              <Text font="subheadline" foregroundStyle="label">目录</Text>
+              <Text
+                font="subheadline"
+                foregroundStyle="label"
+                padding={{ horizontal: 18, vertical: 8 }}
+              >
+                目录
+              </Text>
             </Button>
             <Spacer />
             {currentSegment?.page.next ? (
@@ -307,7 +319,12 @@ export function ReaderView({
       ) : null}
 
       {showCatalog ? (
-        <HStack spacing={0} frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
+        <HStack
+          spacing={0}
+          alignment="top"
+          frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }}
+          background="rgba(0,0,0,0.35)"
+        >
           <VStack
             alignment="leading"
             spacing={0}
@@ -374,7 +391,6 @@ export function ReaderView({
           </VStack>
           <VStack
             frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
-            background="rgba(0,0,0,0.35)"
             onTapGesture={() => toggleCatalog(false)}
           >
             <Spacer />
