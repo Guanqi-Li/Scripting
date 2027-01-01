@@ -1,4 +1,4 @@
-// ui/SearchView.tsx — UI 层：搜索 tab。未搜索时展示인기순推荐，搜索后展示结果网格。
+// ui/SearchView.tsx — UI 层：搜索 tab。未搜索时展示热门推荐，搜索后展示结果网格。
 
 import {
   Button,
@@ -24,7 +24,7 @@ export function SearchView() {
 
   return (
     <ScrollView navigationTitle="搜索">
-      <VStack alignment="leading" spacing={14} padding>
+      <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: 12, bottom: 24 }}>
         <TextField
           title="搜索作品（韩文标题）"
           value={keyword}
@@ -45,7 +45,7 @@ export function SearchView() {
         </HStack>
 
         <Text font="headline">
-          {searching ? `「${feed.params.query}」的结果` : "인기 작품"}
+          {searching ? `「${feed.params.query}」的结果` : "热门作品"}
         </Text>
         <ComicGrid comics={feed.comics} onReachEnd={feed.loadMore} />
 

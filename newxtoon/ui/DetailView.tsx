@@ -14,6 +14,7 @@ import {
   useEffect,
   useState,
 } from "scripting"
+import { translateFixed } from "../domain/format"
 import type { Chapter, Comic } from "../domain/types"
 import { loadDetail, loadFullChaptersViaWebView } from "../services/client"
 import { Library } from "../services/library"
@@ -99,8 +100,9 @@ export function DetailView({ comic }: { comic: Comic }) {
             <Image
               imageUrl={cover}
               resizable
-              scaleToFit
+              scaleToFill
               frame={{ width: 104, height: 140 }}
+              clipShape={{ type: "rect", cornerRadius: 10 }}
               placeholder={<ProgressView progressViewStyle="circular" />}
             />
           ) : null}
@@ -108,7 +110,7 @@ export function DetailView({ comic }: { comic: Comic }) {
             <Text font="headline">{comic.title}</Text>
             {comic.latest ? (
               <Text font="caption" foregroundStyle="secondaryLabel">
-                {`最新 ${comic.latest}`}
+                {`最新 ${translateFixed(comic.latest)}`}
               </Text>
             ) : null}
             {chapters.length > 0 ? (
@@ -117,6 +119,7 @@ export function DetailView({ comic }: { comic: Comic }) {
               </Text>
             ) : null}
             <Button
+              buttonStyle={favorite ? "borderedProminent" : "bordered"}
               title={favorite ? "★ 已收藏" : "☆ 收藏"}
               action={() => setFavorite(Library.toggleFavorite(comic))}
             />
@@ -134,20 +137,20 @@ export function DetailView({ comic }: { comic: Comic }) {
                 />
               }
             >
-              <Text>{`▶ 继续阅读 ${lastEntry.chapter.title}`}</Text>
+              <Text fontWeight="semibold">{`▶ 继续阅读 ${translateFixed(lastEntry.chapter.title)}`}</Text>
             </NavigationLink>
           ) : firstChapter ? (
             <NavigationLink
               destination={<ReaderView comic={comic} initialChapter={firstChapter} />}
             >
-              <Text>▶ 开始阅读</Text>
+              <Text fontWeight="semibold">▶ 开始阅读</Text>
             </NavigationLink>
           ) : null}
           {latestChapter && latestChapter !== firstChapter ? (
             <NavigationLink
               destination={<ReaderView comic={comic} initialChapter={latestChapter} />}
             >
-              <Text>{`最新 ${latestChapter.title}`}</Text>
+              <Text>{`最新 ${translateFixed(latestChapter.title)}`}</Text>
             </NavigationLink>
           ) : null}
         </HStack>
@@ -192,7 +195,7 @@ export function DetailView({ comic }: { comic: Comic }) {
             destination={<ReaderView comic={comic} initialChapter={chapter} />}
           >
             <HStack spacing={8}>
-              <Text>{chapter.title}</Text>
+              <Text>{translateFixed(chapter.title)}</Text>
               {readIds.includes(chapter.chapterId) ? (
                 <Text font="caption" foregroundStyle="secondaryLabel">
                   ✓ 已读

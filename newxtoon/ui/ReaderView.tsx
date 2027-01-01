@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
 } from "scripting"
+import { translateFixed } from "../domain/format"
 import type { Chapter, ChapterPage, Comic } from "../domain/types"
 import { loadChapter, preloadImages } from "../services/client"
 import { Library } from "../services/library"
@@ -118,7 +119,7 @@ export function ReaderView({
 
   return (
     <ZStack
-      navigationTitle={current.chapter.title || "阅读"}
+      navigationTitle={translateFixed(current.chapter.title) || "阅读"}
       navigationBarTitleDisplayMode="inline"
     >
       <ScrollViewReader>
@@ -141,7 +142,7 @@ export function ReaderView({
               {segments.map((segment) => (
                 <VStack key={segment.chapter.chapterId} spacing={0}>
                   <VStack padding>
-                    <Text font="headline">{segment.chapter.title}</Text>
+                    <Text font="headline">{translateFixed(segment.chapter.title)}</Text>
                   </VStack>
                   {segment.page.images.map((url, index) => (
                     <Image
@@ -196,7 +197,12 @@ export function ReaderView({
 
       {showControls && firstSegment ? (
         <VStack>
-          <HStack spacing={24} padding>
+          <HStack
+            spacing={24}
+            padding
+            background="secondarySystemBackground"
+            clipShape={{ type: "rect", cornerRadius: 14 }}
+          >
             {firstSegment.page.prev ? (
               <Button
                 title="上一章"
@@ -206,7 +212,7 @@ export function ReaderView({
               <Text font="caption">没有上一章</Text>
             )}
             <Text font="caption">
-              {`${current.chapter.title} · ${current.page + 1}/${current.total || "?"}`}
+              {`${translateFixed(current.chapter.title)} · ${current.page + 1}/${current.total || "?"}`}
             </Text>
             {lastSegment?.page.next ? (
               <Button title="下一章" action={appendNext} />

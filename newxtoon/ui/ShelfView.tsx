@@ -10,6 +10,7 @@ import {
   VStack,
   useState,
 } from "scripting"
+import { translateFixed } from "../domain/format"
 import type { Comic, HistoryEntry } from "../domain/types"
 import { Library } from "../services/library"
 import { ComicRow } from "./ComicRow"
@@ -47,7 +48,7 @@ export function ShelfView() {
             <VStack alignment="leading" spacing={4}>
               <Text font="headline">{entry.comic.title}</Text>
               <Text font="caption" foregroundStyle="secondaryLabel">
-                {`上次读到 ${entry.chapter.title} · 第 ${(entry.page ?? 0) + 1} 页`}
+                {`上次读到 ${translateFixed(entry.chapter.title)} · 第 ${(entry.page ?? 0) + 1} 页`}
               </Text>
             </VStack>
           </NavigationLink>

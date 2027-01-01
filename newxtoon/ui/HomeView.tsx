@@ -18,16 +18,16 @@ export function HomeView() {
 
   return (
     <ScrollView navigationTitle="New XTOON">
-      <VStack alignment="leading" spacing={14} padding>
+      <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: 12, bottom: 24 }}>
         <Picker
           title="分类"
           pickerStyle="segmented"
           value={params.category}
           onChanged={(category: string) => feed.reload({ ...params, category })}
         >
-          <Text tag="">일반</Text>
+          <Text tag="">普通</Text>
           <Text tag="BL·GL">BL·GL</Text>
-          <Text tag="성인">성인</Text>
+          <Text tag="성인">成人</Text>
         </Picker>
 
         <HStack spacing={16}>
@@ -37,34 +37,34 @@ export function HomeView() {
             value={params.sort}
             onChanged={(sort: string) => feed.reload({ ...params, sort })}
           >
-            <Text tag="">최신순</Text>
-            <Text tag="popular">인기순</Text>
+            <Text tag="">最新</Text>
+            <Text tag="popular">热门</Text>
           </Picker>
           <Picker
-            title="요일"
+            title="星期"
             pickerStyle="menu"
             value={params.weekday}
             onChanged={(weekday: string) => feed.reload({ ...params, weekday })}
           >
-            <Text tag="">전체 요일</Text>
-            <Text tag="월">월요일</Text>
-            <Text tag="화">화요일</Text>
-            <Text tag="수">수요일</Text>
-            <Text tag="목">목요일</Text>
-            <Text tag="금">금요일</Text>
-            <Text tag="토">토요일</Text>
-            <Text tag="일">일요일</Text>
-            <Text tag="완결">완결</Text>
+            <Text tag="">全部星期</Text>
+            <Text tag="월">周一</Text>
+            <Text tag="화">周二</Text>
+            <Text tag="수">周三</Text>
+            <Text tag="목">周四</Text>
+            <Text tag="금">周五</Text>
+            <Text tag="토">周六</Text>
+            <Text tag="일">周日</Text>
+            <Text tag="완결">完结</Text>
           </Picker>
           <Picker
-            title="상태"
+            title="状态"
             pickerStyle="menu"
             value={params.status}
             onChanged={(status: string) => feed.reload({ ...params, status })}
           >
-            <Text tag="">전체 상태</Text>
-            <Text tag="연재중">연재중</Text>
-            <Text tag="완결">완결</Text>
+            <Text tag="">全部状态</Text>
+            <Text tag="연재중">连载中</Text>
+            <Text tag="완결">完结</Text>
           </Picker>
         </HStack>
 
