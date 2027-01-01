@@ -62,9 +62,9 @@ export function DetailView(props: DetailViewProps) {
     {/* 最底层背景：整张封面铺满宽度、整体模糊，四周尤其
         下方羽化到纯黑，底部大约到选集区域；页面布局不变。 */}
     <ZStack alignment="top"
+        ignoresSafeArea={{ regions: "container", edges: "top" }}
         frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
       <ZStack alignment="top"
-          offset={{ x: 0, y: -160 }}
           frame={{ width: portraitWidth(), height: 800 }}
           mask={<Rectangle
             frame={{ width: portraitWidth(), height: 800 }}
@@ -99,7 +99,7 @@ export function DetailView(props: DetailViewProps) {
         frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
       {/* 左右按钮都自绘玻璃，样式一致：左返回、右退出。 */}
       <HStack spacing={8}
-          padding={{ leading: 16, trailing: 16, top: 58, bottom: 6 }}
+          padding={{ leading: 16, trailing: 16, top: 62, bottom: 6 }}
           frame={{ maxWidth: "infinity", alignment: "leading" }}>
         <Button buttonStyle="plain" action={props.onBack}
             accessibilityLabel="返回">
