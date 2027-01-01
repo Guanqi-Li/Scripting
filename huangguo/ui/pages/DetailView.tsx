@@ -19,6 +19,7 @@ import { RemoteImage } from "../../images"
 import { portraitWidth } from "../../platform/runtime"
 import { animate } from "../animation"
 import { CardGrid } from "../components/Cards"
+import { DetailTopBar } from "../components/DetailTopBar"
 import { Pressable } from "../components/Pressable"
 
 export type DetailViewProps = {
@@ -95,36 +96,12 @@ export function DetailView(props: DetailViewProps) {
             endPoint: { x: 0.5, y: 1 },
           }} />
       </ZStack>
-    <VStack spacing={0}
-        frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
-      {/* 左右按钮都自绘玻璃，样式一致：左返回、右退出。 */}
-      <HStack spacing={8}
-          padding={{ leading: 16, trailing: 16, top: 62, bottom: 6 }}
-          frame={{ maxWidth: "infinity", alignment: "leading" }}>
-        <Button buttonStyle="plain" action={props.onBack}
-            accessibilityLabel="返回">
-          <Image systemName="chevron.left" font={16} fontWeight="semibold"
-            foregroundStyle="white"
-            frame={{ width: 38, height: 38 }}
-            glassEffect
-            contentShape="circle" />
-        </Button>
-        <Spacer />
-        <Button buttonStyle="plain" action={props.onExit}
-            accessibilityLabel="退出">
-          <Text font="subheadline" fontWeight="semibold"
-            foregroundStyle="white"
-            padding={{ horizontal: 16, vertical: 9 }}
-            glassEffect
-            contentShape="capsule">退出</Text>
-        </Button>
-      </HStack>
     <ScrollView scrollIndicator="hidden">
       <VStack alignment="leading" spacing={20}
         padding={{ bottom: 40 }}
         frame={{ maxWidth: "infinity", alignment: "leading" }}>
           <VStack alignment="leading" spacing={16}
-            padding={{ horizontal: 16, top: 14 }}
+            padding={{ horizontal: 16, top: 124 }}
             frame={{
               maxWidth: "infinity", maxHeight: "infinity",
               alignment: "topLeading",
@@ -340,7 +317,7 @@ export function DetailView(props: DetailViewProps) {
           : null}
       </VStack>
     </ScrollView>
-    </VStack>
+    <DetailTopBar onBack={props.onBack} onExit={props.onExit} />
     </ZStack>
   </VStack>
 }
