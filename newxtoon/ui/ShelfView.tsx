@@ -50,7 +50,38 @@ export function ShelfView() {
   }
 
   return (
-    <RootShell title="书架">
+    <RootShell
+      title="书架"
+      trailing={
+        <HStack spacing={2}>
+          <Button buttonStyle="plain" accessibilityLabel="刷新书架" action={refresh}>
+            <Image
+              systemName="arrow.clockwise"
+              font="body"
+              foregroundStyle="systemBlue"
+              frame={{ width: 34, height: 34 }}
+            />
+          </Button>
+          {tab === "history" && history.length > 0 ? (
+            <Button
+              buttonStyle="plain"
+              accessibilityLabel="清除阅读历史"
+              action={() => {
+                Library.clearHistory()
+                refresh()
+              }}
+            >
+              <Image
+                systemName="trash"
+                font="body"
+                foregroundStyle="systemRed"
+                frame={{ width: 34, height: 34 }}
+              />
+            </Button>
+          ) : null}
+        </HStack>
+      }
+    >
       <ScrollView
         navigationDestination={{
           isPresented: reading !== null,
@@ -86,31 +117,6 @@ export function ShelfView() {
               <Text tag="favorites">我的收藏</Text>
               <Text tag="history">阅读历史</Text>
             </Picker>
-            <Button buttonStyle="plain" accessibilityLabel="刷新书架" action={refresh}>
-              <Image
-                systemName="arrow.clockwise"
-                font="body"
-                foregroundStyle="systemBlue"
-                frame={{ width: 34, height: 34 }}
-              />
-            </Button>
-            {tab === "history" && history.length > 0 ? (
-              <Button
-                buttonStyle="plain"
-                accessibilityLabel="清除阅读历史"
-                action={() => {
-                  Library.clearHistory()
-                  refresh()
-                }}
-              >
-                <Image
-                  systemName="trash"
-                  font="body"
-                  foregroundStyle="systemRed"
-                  frame={{ width: 34, height: 34 }}
-                />
-              </Button>
-            ) : null}
           </HStack>
           {tab === "history" ? (
             history.length === 0 ? (

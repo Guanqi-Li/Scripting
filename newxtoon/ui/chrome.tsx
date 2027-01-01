@@ -18,23 +18,72 @@ import {
 export const ROOT_TOP_INSET = 112
 const BAR_HEIGHT = 104
 
+export function TopGradient({ height = BAR_HEIGHT }: { height?: number }) {
+  const dark = useColorScheme() === "dark"
+  const base = dark ? "0,0,0" : "255,255,255"
+  const maskGradient = Array.from({ length: 25 }, (_, i) => ({
+    color: `rgba(255,255,255,${(1 - i / 24).toFixed(3)})`,
+    location: i / 24,
+  }))
+  const gradient = Array.from({ length: 25 }, (_, i) => {
+    const t = i / 24
+    const alpha = t < 0.62 ? 0.88 : 0.88 * (1 - (t - 0.62) / 0.38)
+    return { color: `rgba(${base},${alpha.toFixed(3)})`, location: t }
+  })
+  return (
+    <ZStack
+      alignment="topLeading"
+      frame={{ maxWidth: "infinity", height }}
+      ignoresSafeArea={{ regions: "container", edges: "top" }}
+      allowsHitTesting={false}
+    >
+      <Rectangle
+        frame={{ maxWidth: "infinity", height }}
+        fill="ultraThinMaterial"
+        mask={
+          <Rectangle
+            frame={{ maxWidth: "infinity", height }}
+            fill={{
+              gradient: maskGradient,
+              startPoint: { x: 0.5, y: 0 },
+              endPoint: { x: 0.5, y: 1 },
+            }}
+          />
+        }
+        allowsHitTesting={false}
+      />
+      <Rectangle
+        frame={{ maxWidth: "infinity", height }}
+        fill={{
+          gradient,
+          startPoint: { x: 0.5, y: 0 },
+          endPoint: { x: 0.5, y: 1 },
+        }}
+        allowsHitTesting={false}
+      />
+    </ZStack>
+  )
+}
+
 export function RootShell({
   title,
+  trailing,
   children,
 }: {
   title: string
+  trailing?: JSX.Element
   children: JSX.Element
 }) {
   const dark = useColorScheme() === "dark"
   const base = dark ? "0,0,0" : "255,255,255"
   // 像 Muse 顶栏那样：毛玻璃模糊 + 底色，越往下越淡、栏底全透明。
   // 遮罩逐像素均匀递增透明度；底色上段保持浓度、末段逐像素淡出。
-  const maskGradient = Array.from({ length: BAR_HEIGHT + 1 }, (_, i) => ({
-    color: `rgba(255,255,255,${(1 - i / BAR_HEIGHT).toFixed(3)})`,
-    location: i / BAR_HEIGHT,
+  const maskGradient = Array.from({ length: 25 }, (_, i) => ({
+    color: `rgba(255,255,255,${(1 - i / 24).toFixed(3)})`,
+    location: i / 24,
   }))
-  const gradient = Array.from({ length: BAR_HEIGHT + 1 }, (_, i) => {
-    const t = i / BAR_HEIGHT
+  const gradient = Array.from({ length: 25 }, (_, i) => {
+    const t = i / 24
     const alpha = t < 0.62 ? 0.88 : 0.88 * (1 - (t - 0.62) / 0.38)
     return { color: `rgba(${base},${alpha.toFixed(3)})`, location: t }
   })
@@ -87,6 +136,7 @@ export function RootShell({
               {title}
             </Text>
             <Spacer />
+            {trailing}
             <Button
               accessibilityLabel="退出"
               buttonStyle="plain"

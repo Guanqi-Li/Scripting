@@ -13,6 +13,7 @@ import {
   Spacer,
   Text,
   VStack,
+  ZStack,
   useEffect,
   useState,
 } from "scripting"
@@ -20,6 +21,7 @@ import { translateFixed } from "../domain/format"
 import type { Chapter, Comic } from "../domain/types"
 import { loadDetail, loadFullChapters } from "../services/client"
 import { Library } from "../services/library"
+import { TopGradient } from "./chrome"
 import { ReaderView } from "./ReaderView"
 
 export function DetailView({ comic }: { comic: Comic }) {
@@ -115,13 +117,18 @@ export function DetailView({ comic }: { comic: Comic }) {
   )
 
   return (
+    <ZStack
+      alignment="topLeading"
+      frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
+      ignoresSafeArea={{ regions: "container", edges: "top" }}
+    >
     <ScrollView
       navigationTitle={comic.title}
       navigationBarTitleDisplayMode="inline"
       toolbarVisibility={{ visibility: "hidden", bars: ["tabBar", "bottomBar"] }}
       background="systemGroupedBackground"
-      toolbarBackground={{
-        style: "systemGroupedBackground",
+      toolbarBackgroundVisibility={{
+        visibility: "hidden",
         bars: ["navigationBar"],
       }}
       navigationDestination={{
@@ -152,18 +159,30 @@ export function DetailView({ comic }: { comic: Comic }) {
             style: "secondarySystemGroupedBackground",
             shape: { type: "rect", cornerRadius: 18, style: "continuous" },
           }}
-          onTapGesture={() => setFavorite(Library.toggleFavorite(comic))}
         >
           <HStack alignment="top" spacing={14}>
             {cover ? (
-              <Image
-                imageUrl={cover}
-                resizable
-                scaleToFill
+              <ZStack
+                alignment="bottomTrailing"
                 frame={{ width: 104, height: 140 }}
-                clipShape={{ type: "rect", cornerRadius: 10 }}
-                placeholder={<ProgressView progressViewStyle="circular" />}
-              />
+                onTapGesture={() => setFavorite(Library.toggleFavorite(comic))}
+              >
+                <Image
+                  imageUrl={cover}
+                  resizable
+                  scaleToFill
+                  frame={{ width: 104, height: 140 }}
+                  clipShape={{ type: "rect", cornerRadius: 10 }}
+                  placeholder={<ProgressView progressViewStyle="circular" />}
+                />
+                <Image
+                  systemName={favorite ? "star.fill" : "star"}
+                  font="title3"
+                  foregroundStyle={favorite ? "systemYellow" : "white"}
+                  shadow={{ color: "rgba(0,0,0,0.45)", radius: 3, x: 0, y: 1 }}
+                  padding={{ trailing: 6, bottom: 6 }}
+                />
+              </ZStack>
             ) : null}
             <VStack alignment="leading" spacing={8}>
               <Text font="headline">{comic.title}</Text>
@@ -216,14 +235,6 @@ export function DetailView({ comic }: { comic: Comic }) {
               <Text font="caption">补全目录中，可以先点开已显示的章节看</Text>
             </HStack>
           ) : null}
-          <HStack frame={{ maxWidth: "infinity" }}>
-            <Spacer />
-            <Image
-              systemName={favorite ? "star.fill" : "star"}
-              font="title3"
-              foregroundStyle={favorite ? "systemYellow" : "secondaryLabel"}
-            />
-          </HStack>
         </VStack>
 
         <Text font="headline" foregroundStyle="secondaryLabel">
@@ -259,7 +270,6 @@ export function DetailView({ comic }: { comic: Comic }) {
             style: "secondarySystemGroupedBackground",
             shape: { type: "rect", cornerRadius: 18, style: "continuous" },
           }}
-          onTapGesture={() => setFavorite(Library.toggleFavorite(comic))}
         >
           {shown.map((chapter, index) => (
             <VStack key={chapter.chapterId} alignment="leading" spacing={0}>
@@ -284,5 +294,7 @@ export function DetailView({ comic }: { comic: Comic }) {
         </LazyVStack>
       </VStack>
     </ScrollView>
+    <TopGradient height={116} />
+    </ZStack>
   )
 }

@@ -6,6 +6,16 @@ import { parseChapterPage, parseChapters, parseComicList, parseDetailInfo, parse
 export const BASE = "https://newxtoon5.com"
 
 export async function fetchText(url: string): Promise<string> {
+  try {
+    return await fetchTextOnce(url)
+  } catch (e) {
+    // 偶发内存分配失败时等一下重试一次
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    return fetchTextOnce(url)
+  }
+}
+
+async function fetchTextOnce(url: string): Promise<string> {
   const response = await fetch(url, {
     headers: {
       "User-Agent":
@@ -85,7 +95,10 @@ export async function loadFullChapters(
   }
   async function fetchPage(page: number): Promise<ChaptersPage> {
     const text = await fetchText(`${BASE}/comics/${comicId}/chapters?page=${page}`)
-    return JSON.parse(text) as ChaptersPage
+    // 接口带一大段 html 字段用不上，先切掉再解析，省内存
+    const start = text.indexOf('"chapters":')
+    const slim = start > 0 ? "{" + text.slice(start) : text
+    return JSON.parse(slim) as ChaptersPage
   }
 
   const first = await fetchPage(1)
@@ -113,7 +126,7 @@ export async function loadFullChapters(
       onProgress(fetched)
     }
   }
-  await Promise.all([worker(), worker(), worker(), worker()])
+  await Promise.all([worker(), worker()])
 
   const all: Chapter[] = []
   const seen = new Set<string>()
@@ -135,18 +148,6 @@ export async function loadChapter(chapter: Chapter): Promise<ChapterPage> {
 }
 
 // 预加载图片：提前把后续几页拉进系统缓存，滚动时少等。失败静默忽略。
-export async function preloadImages(urls: string[]): Promise<void> {
-  const queue = [...urls]
-  async function worker() {
-    while (queue.length > 0) {
-      const url = queue.shift()!
-      try {
-        // 只发请求暖缓存，不把整张图读进 JS 内存（长图会爆内存）
-        await fetch(url, { headers: { Referer: BASE + "/" } })
-      } catch {
-        // 预加载失败不影响阅读
-      }
-    }
-  }
-  await Promise.all([worker(), worker(), worker()])
+export async function preloadImages(_urls: string[]): Promise<void> {
+  // 不再预下载：整图进缓存会把内存吃爆，图片按需加载即可
 }
