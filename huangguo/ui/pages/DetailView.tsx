@@ -37,6 +37,7 @@ export type DetailViewProps = {
   onPushPresentedChange: (presented: boolean) => void
   onPush: (push: Push) => void
   onExit: () => void
+  onBack: () => void
   onRetry: () => void
   onPlay: (id: string, episode: EpisodeItem) => void
   onToggleIntro: () => void
@@ -52,15 +53,11 @@ export function DetailView(props: DetailViewProps) {
     tabBarVisibility="hidden"
     navigationTitle=""
     navigationBarTitleDisplayMode="inline"
+    navigationBarVisibility="hidden"
     navigationDestination={{
       isPresented: props.pushPresented,
       onChanged: props.onPushPresentedChange,
       content: props.pushContent,
-    }}
-    toolbar={{
-      // 系统原生工具栏按钮，只有一个；不要自绘玻璃框，
-      // 会和系统工具栏底座重叠成两个。
-      primaryAction: <Button title="退出" action={props.onExit} />,
     }}>
     {/* 最底层背景：整张封面铺满宽度、整体模糊，四周尤其
         下方羽化到纯黑，底部大约到选集区域；页面布局不变。 */}
@@ -98,6 +95,30 @@ export function DetailView(props: DetailViewProps) {
             endPoint: { x: 0.5, y: 1 },
           }} />
       </ZStack>
+    <VStack spacing={0}
+        frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
+      {/* 左右按钮都自绘玻璃，样式一致：左返回、右退出。 */}
+      <HStack spacing={8}
+          padding={{ leading: 16, trailing: 16, top: 58, bottom: 6 }}
+          frame={{ maxWidth: "infinity", alignment: "leading" }}>
+        <Button buttonStyle="plain" action={props.onBack}
+            accessibilityLabel="返回">
+          <Image systemName="chevron.left" font={16} fontWeight="semibold"
+            foregroundStyle="white"
+            frame={{ width: 38, height: 38 }}
+            glassEffect
+            contentShape="circle" />
+        </Button>
+        <Spacer />
+        <Button buttonStyle="plain" action={props.onExit}
+            accessibilityLabel="退出">
+          <Text font="subheadline" fontWeight="semibold"
+            foregroundStyle="white"
+            padding={{ horizontal: 16, vertical: 9 }}
+            glassEffect
+            contentShape="capsule">退出</Text>
+        </Button>
+      </HStack>
     <ScrollView scrollIndicator="hidden">
       <VStack alignment="leading" spacing={20}
         padding={{ bottom: 40 }}
@@ -319,6 +340,7 @@ export function DetailView(props: DetailViewProps) {
           : null}
       </VStack>
     </ScrollView>
+    </VStack>
     </ZStack>
   </VStack>
 }
