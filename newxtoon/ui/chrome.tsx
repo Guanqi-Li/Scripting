@@ -21,10 +21,13 @@ export const ROOT_TOP_INSET = 112
 const BAR_HEIGHT = 104
 const BLUR_HEIGHT = 136
 
-function smoothMaskColors() {
+function makeSmoothMask() {
   return Array.from({ length: 25 }, (_, i) => {
     const x = i / 24
-    return `rgba(255,255,255,${(1 - x * x * (3 - 2 * x)).toFixed(3)})`
+    return {
+      color: `rgba(255,255,255,${(1 - x * x * (3 - 2 * x)).toFixed(3)})`,
+      location: x,
+    }
   })
 }
 
@@ -38,7 +41,8 @@ export function TopGradient({
   const dark = useColorScheme() === "dark"
   // grouped 匹配详情页 systemGroupedBackground（浅 #F2F2F7 / 深 #000000）
   const base = dark ? "0,0,0" : grouped ? "242,242,247" : "255,255,255"
-  const maskColors = smoothMaskColors()
+  const softMask = makeSmoothMask()
+  const strongMask = makeSmoothMask()
   const deepHeight = Math.round(height * 0.72)
   const gradient = Array.from({ length: 25 }, (_, i) => {
     const t = i / 24
@@ -60,9 +64,9 @@ export function TopGradient({
           <Rectangle
             frame={{ maxWidth: "infinity", height }}
             fill={{
-              colors: maskColors,
-              startPoint: "top",
-              endPoint: "bottom",
+              gradient: softMask,
+              startPoint: { x: 0.5, y: 0 },
+              endPoint: { x: 0.5, y: 1 },
             }}
           />
         }
@@ -75,9 +79,9 @@ export function TopGradient({
           <Rectangle
             frame={{ maxWidth: "infinity", height: deepHeight }}
             fill={{
-              colors: maskColors,
-              startPoint: "top",
-              endPoint: "bottom",
+              gradient: strongMask,
+              startPoint: { x: 0.5, y: 0 },
+              endPoint: { x: 0.5, y: 1 },
             }}
           />
         }
