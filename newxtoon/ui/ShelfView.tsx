@@ -3,13 +3,13 @@
 
 import {
   Button,
-  DragGesture,
   HStack,
   Image,
   Picker,
   NavigationLink,
   ScrollView,
   Spacer,
+  TabView,
   Text,
   VStack,
   useState,
@@ -49,6 +49,49 @@ export function ShelfView() {
     setFavorites(Library.favorites())
     setHistory(Library.history())
   }
+
+  const favoritesList = (
+    <ScrollView>
+      <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: 14, bottom: 78 }}>
+        {favorites.length === 0 ? (
+          <EmptyCard text="还没有收藏，在详情页点星标收藏" />
+        ) : (
+          favorites.map((comic) => (
+            <HStack key={comic.id} spacing={12} padding={12} frame={{ maxWidth: "infinity", alignment: "leading" }} background={{ style: "secondarySystemBackground", shape: { type: "rect", cornerRadius: 16, style: "continuous" } }}>
+              <NavigationLink destination={<DetailView comic={comic} />}>
+                <ComicRow comic={comic} />
+              </NavigationLink>
+              <Spacer />
+              <Button buttonStyle="bordered" title="取消收藏" action={() => { Library.removeFavorite(comic.id); refresh() }} />
+            </HStack>
+          ))
+        )}
+      </VStack>
+    </ScrollView>
+  )
+
+  const historyList = (
+    <ScrollView>
+      <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: 14, bottom: 78 }}>
+        {history.length === 0 ? (
+          <EmptyCard text="还没有阅读记录，去主页挑一部吧" />
+        ) : (
+          history.map((entry) => (
+            <Button key={entry.comic.id} buttonStyle="plain" action={() => setReading(entry)}>
+              <HStack spacing={12} padding={12} frame={{ maxWidth: "infinity", alignment: "leading" }} background={{ style: "secondarySystemBackground", shape: { type: "rect", cornerRadius: 16, style: "continuous" } }}>
+                <ComicRow comic={entry.comic} />
+                <Spacer />
+                <VStack alignment="trailing" spacing={4}>
+                  <Text font="caption" foregroundStyle="secondaryLabel">{`上次读到 ${translateFixed(entry.chapter.title)}`}</Text>
+                  <Text font="caption" foregroundStyle="tertiaryLabel">{`第 ${(entry.page ?? 0) + 1} 页`}</Text>
+                </VStack>
+              </HStack>
+            </Button>
+          ))
+        )}
+      </VStack>
+    </ScrollView>
+  )
 
   return (
     <RootShell
@@ -90,7 +133,10 @@ export function ShelfView() {
         </HStack>
       }
     >
-      <ScrollView
+      <VStack
+        spacing={0}
+        padding={{ top: ROOT_TOP_INSET }}
+        frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
         navigationDestination={{
           isPresented: reading !== null,
           onChanged: (presented: boolean) => {
@@ -109,100 +155,27 @@ export function ShelfView() {
           ),
         }}
       >
-        <VStack
-          alignment="leading"
-          spacing={14}
-          padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 78 }}
-          simultaneousGesture={DragGesture({
-            minDistance: 24,
-            coordinateSpace: "global",
-          }).onEnded(
-            (details: { translation: { width: number; height: number } }) => {
-              const { width, height } = details.translation
-              if (Math.abs(width) < 60 || Math.abs(width) < Math.abs(height) * 1.5)
-                return
-              // 左滑到阅读历史，右滑回我的收藏
-              setTab(width < 0 ? "history" : "favorites")
-            }
-          )}
+        <Picker
+          title="书架"
+          pickerStyle="segmented"
+          value={tab}
+          onChanged={setTab}
+          frame={{ maxWidth: "infinity" }}
+          padding={{ horizontal: 16 }}
         >
-          <HStack spacing={10} frame={{ maxWidth: "infinity" }}>
-            <Picker
-              title="书架"
-              pickerStyle="segmented"
-              value={tab}
-              onChanged={setTab}
-              frame={{ maxWidth: "infinity" }}
-            >
-              <Text tag="favorites">我的收藏</Text>
-              <Text tag="history">阅读历史</Text>
-            </Picker>
-          </HStack>
-          {tab === "history" ? (
-            history.length === 0 ? (
-            <EmptyCard text="还没有阅读记录，去主页挑一部吧" />
-          ) : (
-            history.map((entry) => (
-              <Button
-                key={entry.comic.id}
-                buttonStyle="plain"
-                action={() => setReading(entry)}
-              >
-                <HStack
-                  spacing={12}
-                  padding={12}
-                  frame={{ maxWidth: "infinity", alignment: "leading" }}
-                  background={{
-                    style: "secondarySystemBackground",
-                    shape: { type: "rect", cornerRadius: 16, style: "continuous" },
-                  }}
-                >
-                  <ComicRow comic={entry.comic} />
-                  <Spacer />
-                  <VStack alignment="trailing" spacing={4}>
-                    <Text font="caption" foregroundStyle="secondaryLabel">
-                      {`上次读到 ${translateFixed(entry.chapter.title)}`}
-                    </Text>
-                    <Text font="caption" foregroundStyle="tertiaryLabel">
-                      {`第 ${(entry.page ?? 0) + 1} 页`}
-                    </Text>
-                  </VStack>
-                </HStack>
-              </Button>
-            ))
-            )
-            ) : favorites.length === 0 ? (
-            <EmptyCard text="还没有收藏，在详情页点卡片收藏" />
-          ) : (
-            favorites.map((comic) => (
-              <HStack
-                key={comic.id}
-                spacing={12}
-                padding={12}
-                frame={{ maxWidth: "infinity", alignment: "leading" }}
-                background={{
-                  style: "secondarySystemBackground",
-                  shape: { type: "rect", cornerRadius: 16, style: "continuous" },
-                }}
-              >
-                <NavigationLink destination={<DetailView comic={comic} />}>
-                  <ComicRow comic={comic} />
-                </NavigationLink>
-                <Spacer />
-                <Button
-                  buttonStyle="bordered"
-                  title="取消收藏"
-                  action={() => {
-                    Library.removeFavorite(comic.id)
-                    refresh()
-                  }}
-                />
-              </HStack>
-            ))
-          )}
-
-        </VStack>
-      </ScrollView>
+          <Text tag="favorites">我的收藏</Text>
+          <Text tag="history">阅读历史</Text>
+        </Picker>
+        <TabView
+          tabViewStyle="page"
+          tabIndex={tab === "history" ? 1 : 0}
+          onTabIndexChanged={(index: number) => setTab(index === 1 ? "history" : "favorites")}
+          frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
+        >
+          {favoritesList}
+          {historyList}
+        </TabView>
+      </VStack>
     </RootShell>
   )
 }

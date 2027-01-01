@@ -256,7 +256,9 @@ export function DetailView({ comic }: { comic: Comic }) {
           {description ? (
             <VStack alignment="leading" spacing={4} onTapGesture={() => setIntroExpanded((v) => !v)}>
               <Text font="caption" lineLimit={introExpanded ? undefined : 3}>{description}</Text>
-              <Text font="caption" foregroundStyle="systemBlue">{introExpanded ? "收起" : "展开"}</Text>
+              {description.length > 90 ? (
+                <Text font="caption" foregroundStyle="systemBlue">{introExpanded ? "收起" : "展开"}</Text>
+              ) : null}
             </VStack>
           ) : null}
           {status ? (
