@@ -67,7 +67,14 @@ export function ShelfView() {
             <Button
               buttonStyle="plain"
               accessibilityLabel="清除阅读历史"
-              action={() => {
+              action={async () => {
+                const ok = await (globalThis as any).Dialog?.confirm?.({
+                  title: "清除阅读历史？",
+                  message: "全部阅读记录会被删除，无法恢复。",
+                  confirmLabel: "清除",
+                  cancelLabel: "取消",
+                })
+                if (ok === false) return
                 Library.clearHistory()
                 refresh()
               }}
@@ -95,7 +102,7 @@ export function ShelfView() {
               comic={reading.comic}
               initialChapter={reading.chapter}
               initialPage={reading.page ?? 0}
-              onClose={() => setReading(null)}
+              onClose={() => { setReading(null); refresh() }}
             />
           ) : (
             <VStack />

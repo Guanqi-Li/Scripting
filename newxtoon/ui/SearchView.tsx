@@ -52,6 +52,13 @@ export function SearchView() {
     feed.reload({ ...DEFAULT_PARAMS, query })
   }
 
+  function searchGenre(genre: string) {
+    hideKeyboard()
+    const option = feed.filters.genres.find((item) => item.label === genre)
+    if (!option) return
+    feed.reload({ ...DEFAULT_PARAMS, genre: option.value, sort: "popular" })
+  }
+
   function clear() {
     setKeyword("")
     feed.reload({ ...DEFAULT_PARAMS, sort: "popular" })
@@ -66,14 +73,17 @@ export function SearchView() {
           padding={{ horizontal: 12, vertical: 10 }}
           background={{
             style: "secondarySystemBackground",
-            shape: { type: "rect", cornerRadius: 12, style: "continuous" },
+            shape: { type: "capsule" },
           }}
         >
           <Image systemName="magnifyingglass" foregroundStyle="secondaryLabel" />
           <TextField
             title="搜索作品、作者、平台"
             value={keyword}
-            onChanged={setKeyword}
+            onChanged={(value: string) => {
+              setKeyword(value)
+              if (!value.trim() && searching) clear()
+            }}
             onSubmit={() => search(keyword)}
             onBlur={hideKeyboard}
             submitLabel="search"
@@ -130,7 +140,7 @@ export function SearchView() {
             <Text font="headline">推荐类型</Text>
             <FlowLayout spacing={8}>
               {RECOMMENDED_GENRES.map((genre) => (
-                <Button key={genre} buttonStyle="plain" action={() => search(genre)}>
+                <Button key={genre} buttonStyle="plain" action={() => searchGenre(genre)}>
                   <Text
                     font="subheadline"
                     lineLimit={1}
@@ -152,7 +162,13 @@ export function SearchView() {
         <Text font="headline">
           {searching ? `「${feed.params.query}」的结果` : "热门作品"}
         </Text>
-        <ComicGrid comics={feed.comics} onReachEnd={feed.loadMore} />
+        {!feed.loading && feed.comics.length === 0 && !feed.error ? (
+          <Text font="subheadline" foregroundStyle="secondaryLabel">
+            没有找到作品，换个关键词试试
+          </Text>
+        ) : (
+          <ComicGrid comics={feed.comics} onReachEnd={feed.loadMore} />
+        )}
 
         {feed.loading ? (
           <HStack spacing={12}>

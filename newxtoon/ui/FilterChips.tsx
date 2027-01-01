@@ -22,7 +22,7 @@ export function FilterChips({
         font="caption"
         fontWeight="semibold"
         foregroundStyle="secondaryLabel"
-        frame={{ width: 44, alignment: "leading" }}
+        frame={{ width: 52, alignment: "leading" }}
       >
         {label}
       </Text>
@@ -36,10 +36,10 @@ export function FilterChips({
             const selected = option.value === value
             return (
               <Button
-                key={option.label + option.value}
+                key={`${option.label}-${option.value}`}
                 buttonStyle="plain"
                 accessibilityAddTraits={selected ? "isSelected" : undefined}
-                action={() => onChange(option.value)}
+                action={() => { if (!selected) onChange(option.value) }}
               >
                 <Text
                   font="subheadline"

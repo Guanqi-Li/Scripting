@@ -120,7 +120,7 @@ export function ComicsView() {
           <Spacer />
           <Button
             buttonStyle="plain"
-            action={() => feed.reload({ ...params, sort: "" })}
+            action={() => { if (params.sort !== "") feed.reload({ ...params, sort: "" }) }}
           >
             <Text
               font="subheadline"
@@ -132,7 +132,7 @@ export function ComicsView() {
           </Button>
           <Button
             buttonStyle="plain"
-            action={() => feed.reload({ ...params, sort: "popular" })}
+            action={() => { if (params.sort !== "popular") feed.reload({ ...params, sort: "popular" }) }}
           >
             <Text
               font="subheadline"

@@ -54,6 +54,10 @@ export function ReaderView({
   })
   const appendingRef = useRef(false)
   const resumedRef = useRef(false)
+  const generationRef = useRef(0)
+  const lastAttemptRef = useRef<Chapter>(initialChapter)
+  const lastProgressRef = useRef("")
+  const [catalogError, setCatalogError] = useState("")
 
   async function loadSegment(chapter: Chapter): Promise<Segment> {
     const page = await loadChapter(chapter)
@@ -65,19 +69,22 @@ export function ReaderView({
   }
 
   async function start(chapter: Chapter) {
+    const generation = ++generationRef.current
+    lastAttemptRef.current = chapter
     setSegments([])
     setLoading(true)
     setError("")
-    resumedRef.current = false
     try {
       const segment = await loadSegment(chapter)
+      if (generation !== generationRef.current) return
       setSegments([segment])
       setCurrent({ chapter: segment.chapter, page: 0, total: segment.page.images.length })
       Library.recordHistory(comic, segment.chapter, 0)
     } catch (e) {
+      if (generation !== generationRef.current) return
       setError(e instanceof Error ? e.message : String(e))
     } finally {
-      setLoading(false)
+      if (generation === generationRef.current) setLoading(false)
     }
   }
 
@@ -102,6 +109,9 @@ export function ReaderView({
   }
 
   function onImageAppear(segment: Segment, index: number) {
+    const progressKey = `${segment.chapter.chapterId}-${index}`
+    if (lastProgressRef.current === progressKey) return
+    lastProgressRef.current = progressKey
     setCurrent({
       chapter: segment.chapter,
       page: index,
@@ -125,6 +135,7 @@ export function ReaderView({
   function toggleCatalog(open: boolean) {
     setShowCatalog(open)
     if (open && catalog.length === 0 && !catalogLoading) {
+      setCatalogError("")
       setCatalogLoading(true)
       const cached = Library.cachedChapters(comic.id)
       if (cached.length > 0) setCatalog(cached)
@@ -133,7 +144,7 @@ export function ReaderView({
           setCatalog(chapters)
           Library.cacheChapters(comic.id, chapters)
         })
-        .catch(() => {})
+        .catch(() => setCatalogError("目录加载失败，点这里重试"))
         .finally(() => setCatalogLoading(false))
     }
   }
@@ -167,6 +178,7 @@ export function ReaderView({
               onChanged: (id: string | number | null) => {
                 if (typeof id !== "string") return
                 const split = id.lastIndexOf("-")
+                if (split <= 0) return
                 const chapterId = id.slice(0, split)
                 const index = Number(id.slice(split + 1))
                 const segment = segments.find(
@@ -200,16 +212,16 @@ export function ReaderView({
                   frame={{ maxWidth: "infinity", minHeight: 600, alignment: "center" }}
                 >
                   <Text>{error}</Text>
-                  <Button title="重试" action={() => start(initialChapter)} />
+                  <Button title="重试" action={() => start(lastAttemptRef.current)} />
                   <Button title="‹ 返回" action={() => onClose?.()} />
                 </VStack>
               ) : null}
 
-              {segments.map((segment) => (
-                <VStack key={segment.chapter.chapterId} spacing={0}>
-                  {segment.page.images.map((url, index) => (
+              {segments.flatMap((segment) =>
+                segment.page.images.map((url, index) => (
                     <Image
                       key={`${segment.chapter.chapterId}-${index}`}
+                      id={`${segment.chapter.chapterId}-${index}`}
                       imageUrl={url}
                       resizable
                       scaleToFit
@@ -228,14 +240,15 @@ export function ReaderView({
                         }
                       }}
                       placeholder={
-                        <VStack padding>
-                          <Text font="caption">{`第 ${index + 1} 页加载中…`}</Text>
+                        <VStack frame={{ maxWidth: "infinity", height: 520 }} background="#e8e8e8">
+                          <Spacer />
+                          <Text font="caption" foregroundStyle="secondaryLabel">{`第 ${index + 1} 页加载中…`}</Text>
+                          <Spacer />
                         </VStack>
                       }
                     />
-                  ))}
-                </VStack>
-              ))}
+                ))
+              )}
 
               {lastSegment ? (
                 <VStack spacing={12} padding>
@@ -337,6 +350,13 @@ export function ReaderView({
             <Divider />
             <ScrollView frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
               <LazyVStack alignment="leading" spacing={0}>
+                {catalogError && catalog.length === 0 ? (
+                  <Button buttonStyle="plain" action={() => toggleCatalog(true)}>
+                    <Text font="subheadline" foregroundStyle="systemRed" padding>
+                      {catalogError}
+                    </Text>
+                  </Button>
+                ) : null}
                 {catalogLoading && catalog.length === 0 ? (
                   <HStack spacing={10} padding>
                     <ProgressView progressViewStyle="circular" />

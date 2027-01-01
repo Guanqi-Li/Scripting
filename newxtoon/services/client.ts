@@ -1,6 +1,6 @@
 // services/client.ts — 数据层（请求）：只管把页面拿回来并交给 parser，不碰 UI 状态。
 
-import type { Chapter, Comic, DetailInfo, FilterOptions, ListParams } from "../domain/types"
+import type { Chapter, ChapterPage, Comic, DetailInfo, FilterOptions, ListParams } from "../domain/types"
 import { parseChapterPage, parseChapters, parseComicList, parseDetailInfo, parseFilterOptions, parseRanking, parseTotalCount, sortChaptersAscending } from "./parser"
 
 export const BASE = "https://newxtoon5.com"

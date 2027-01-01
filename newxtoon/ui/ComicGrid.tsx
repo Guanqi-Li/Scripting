@@ -41,6 +41,7 @@ export function ComicCover({ url }: { url: string }) {
         )
       }
       clipShape={{ type: "rect", cornerRadius: Theme.coverCornerRadius }}
+      shadow={{ color: "rgba(0,0,0,0.12)", radius: 6, x: 0, y: 3 }}
       accessibilityHidden
     />
   )
@@ -68,13 +69,14 @@ function MarqueeTitle({ title }: { title: string }) {
   const overflow = estimatedWidth - width
 
   useEffect(() => {
+    setOffsetX(0)
     if (overflow <= 0) return
     const duration = Math.max(2, overflow / 28)
     withAnimation(
       Animation.linear(duration).delay(1.2).repeatForever(true),
       () => setOffsetX(-overflow)
     )
-  }, [title])
+  }, [title, overflow])
 
   return (
     <HStack
@@ -106,7 +108,7 @@ export function ComicCard({
     <Button buttonStyle="plain" action={() => onOpen(comic)}>
       <VStack alignment="leading" spacing={4} contentShape="rect">
         <ComicCover url={comic.cover} />
-        <MarqueeTitle title={comic.title} />
+        <Text font="subheadline" fontWeight="semibold" lineLimit={1} frame={{ width: cardWidth(), height: 20, alignment: "leading" }}>{comic.title}</Text>
         <Text
           font="caption"
           foregroundStyle={Theme.secondaryText}
@@ -130,10 +132,8 @@ export function ComicGrid({
 }) {
   const [selected, setSelected] = useState<Comic | null>(null)
   return (
-    <LazyVGrid
-      columns={columns}
-      spacing={Theme.gridSpacing}
-      scrollTargetLayout
+    <VStack
+      spacing={0}
       navigationDestination={{
         isPresented: selected !== null,
         onChanged: (presented: boolean) => {
@@ -142,6 +142,7 @@ export function ComicGrid({
         content: selected ? <DetailView key={selected.id} comic={selected} /> : <VStack />,
       }}
     >
+    <LazyVGrid columns={columns} spacing={Theme.gridSpacing}>
       {comics.map((comic, index) => (
         <VStack
           key={comic.id}
@@ -154,5 +155,6 @@ export function ComicGrid({
         </VStack>
       ))}
     </LazyVGrid>
+    </VStack>
   )
 }
