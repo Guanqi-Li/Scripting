@@ -91,7 +91,7 @@ export function DetailView({ comic }: { comic: Comic }) {
         setChapters(full)
         Library.cacheChapters(comic.id, full)
         setReadIds(Library.readChapters(comic.id))
-        setStatus(`完整目录共 ${full.length} 话`)
+        setStatus("")
       } else if (cached.length === 0) {
         setStatus("完整目录补全失败，先显示已解析到的章节")
       }
@@ -125,23 +125,11 @@ export function DetailView({ comic }: { comic: Comic }) {
     <ZStack
       alignment="topLeading"
       frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
-      ignoresSafeArea={{ regions: "container", edges: ["top", "bottom"] }}
+      ignoresSafeArea={{ regions: "container", edges: "all" }}
       background="systemGroupedBackground"
       navigationBarVisibility="hidden"
       toolbarVisibility={{ visibility: "hidden", bars: ["tabBar", "bottomBar"] }}
     >
-    {cover ? (
-      <VStack spacing={0} frame={{ maxWidth: "infinity", maxHeight: "infinity" }} allowsHitTesting={false}>
-        <ZStack alignment="topLeading" frame={{ maxWidth: "infinity", height: 340 }}>
-          <Image imageUrl={cover} resizable scaleToFill frame={{ maxWidth: "infinity", height: 340 }} blur={36} opacity={0.55} />
-          <Rectangle frame={{ maxWidth: "infinity", height: 340 }} fill={{ gradient: [
-            { color: "rgba(242,242,247,0)", location: 0 },
-            { color: "rgba(242,242,247,1)", location: 1 },
-          ], startPoint: { x: 0.5, y: 0.35 }, endPoint: { x: 0.5, y: 1 } }} />
-        </ZStack>
-        <Spacer />
-      </VStack>
-    ) : null}
     <ScrollView
       navigationDestination={{
         isPresented: reading !== null,
@@ -161,6 +149,19 @@ export function DetailView({ comic }: { comic: Comic }) {
         ),
       }}
     >
+      <ZStack alignment="topLeading">
+        {cover ? (
+          <ZStack alignment="topLeading" frame={{ maxWidth: "infinity", height: 360 }} allowsHitTesting={false}>
+            <Image imageUrl={cover} resizable scaleToFill frame={{ maxWidth: "infinity", height: 360 }} clipShape="rect" blur={36} opacity={0.45} />
+            <Rectangle frame={{ maxWidth: "infinity", height: 360 }} fill={{ gradient: [
+              { color: "rgba(242,242,247,0)", location: 0 },
+              { color: "rgba(242,242,247,0.25)", location: 0.5 },
+              { color: "rgba(242,242,247,0.85)", location: 0.78 },
+              { color: "rgba(242,242,247,1)", location: 0.9 },
+              { color: "rgba(242,242,247,1)", location: 1 },
+            ], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } }} />
+          </ZStack>
+        ) : null}
       <VStack alignment="leading" spacing={16} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 32 }}>
         <VStack
           alignment="leading"
@@ -204,7 +205,7 @@ export function DetailView({ comic }: { comic: Comic }) {
                 {lastEntry ? (
                   <Button
                     buttonStyle="borderedProminent"
-                    title={`▶ 继续阅读 ${translateFixed(lastEntry.chapter.title)}`}
+                    title={`▶ 继续阅读 · ${translateFixed(lastEntry.chapter.title).split(" ")[0]}`}
                     action={() =>
                       setReading({ chapter: lastEntry.chapter, page: lastEntry.page ?? 0 })
                     }
@@ -303,7 +304,7 @@ export function DetailView({ comic }: { comic: Comic }) {
                 <HStack spacing={8} padding={{ vertical: 13 }} frame={{ maxWidth: "infinity" }} contentShape="rect">
                   <Text foregroundStyle={readIds.includes(chapter.chapterId) ? "secondaryLabel" : "label"}>{translateFixed(chapter.title)}</Text>
                   {lastEntry?.chapter.chapterId === chapter.chapterId ? (
-                    <Text font="caption" foregroundStyle="systemBlue">上次读到</Text>
+                    <Text font="caption" foregroundStyle="systemBlue" padding={{ horizontal: 8, vertical: 3 }} background={{ style: "rgba(0,122,255,0.12)", shape: { type: "capsule" } }}>上次读到</Text>
                   ) : readIds.includes(chapter.chapterId) ? (
                     <Text font="caption" foregroundStyle="secondaryLabel">
                       ✓ 已读
@@ -317,6 +318,7 @@ export function DetailView({ comic }: { comic: Comic }) {
           ))}
         </LazyVStack>
       </VStack>
+      </ZStack>
     </ScrollView>
     <TopGradient height={148} grouped />
     <VStack
@@ -344,18 +346,6 @@ export function DetailView({ comic }: { comic: Comic }) {
             />
           </Button>
           <Spacer />
-          <Button
-            accessibilityLabel="退出"
-            buttonStyle="plain"
-            action={() => Script.exit()}
-          >
-            <Image
-              systemName="xmark"
-              font="subheadline"
-              frame={{ width: 38, height: 38 }}
-              glassEffect
-            />
-          </Button>
         </HStack>
       </ZStack>
     </VStack>
