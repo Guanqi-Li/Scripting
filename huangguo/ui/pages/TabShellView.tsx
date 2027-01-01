@@ -13,9 +13,8 @@ export type TabShellViewProps = {
   pushContent: unknown
   onPushPresentedChange: (presented: boolean) => void
   onExit: () => void
-  // 首页顶栏下还有一排分类 tab，渐变要延伸盖住它，
-  // 不然首页顶部是一条纯黑。
-  tallTopBar?: boolean
+  // 首页顶栏不要渐变模糊，改回一条纯黑；其他 tab 用渐变液化。
+  plainTopBar?: boolean
 }
 
 export function TabShellView(props: TabShellViewProps) {
@@ -26,7 +25,7 @@ export function TabShellView(props: TabShellViewProps) {
     <GeometryReader>{(proxy: any) => {
       const topInset = typeof proxy?.safeAreaInsets?.top === "number"
         ? proxy.safeAreaInsets.top : 54
-      const barHeight = topInset + (props.tallTopBar ? 104 : 50)
+      const barHeight = topInset + 50
       return <ZStack alignment="topLeading"
       frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
       ignoresSafeArea={{ regions: "container", edges: "top" }}
@@ -46,7 +45,7 @@ export function TabShellView(props: TabShellViewProps) {
           渐变压暗。不是整块玻璃背板，也不是单纯渐变。 */}
       <ZStack alignment="top"
           frame={{ maxWidth: "infinity", alignment: "top" }}>
-        <Rectangle
+        {props.plainTopBar ? null : <Rectangle
           frame={{ maxWidth: "infinity", height: barHeight }}
           fill="ultraThinMaterial"
           mask={<Rectangle
@@ -62,8 +61,8 @@ export function TabShellView(props: TabShellViewProps) {
               ],
               startPoint: { x: 0.5, y: 0 },
               endPoint: { x: 0.5, y: 1 },
-            }} />} />
-        <Rectangle
+            }} />} />}
+        {props.plainTopBar ? null : <Rectangle
           frame={{ maxWidth: "infinity", height: barHeight }}
           fill={{
             gradient: [
@@ -76,7 +75,7 @@ export function TabShellView(props: TabShellViewProps) {
             ],
             startPoint: { x: 0.5, y: 0 },
             endPoint: { x: 0.5, y: 1 },
-          }} />
+          }} />}
         <HStack spacing={8}
           padding={{ leading: 16, trailing: 16, top: topInset + 4, bottom: 8 }}
           frame={{ maxWidth: "infinity", alignment: "leading" }}>
@@ -89,8 +88,8 @@ export function TabShellView(props: TabShellViewProps) {
             accessibilityLabel="退出">
             <Text font="subheadline" fontWeight="semibold"
               foregroundStyle="white"
-              padding={{ horizontal: 16, vertical: 7 }}
-              background="#23232B" clipShape="capsule"
+              padding={{ horizontal: 16, vertical: 9 }}
+              glassEffect
               contentShape="capsule">退出</Text>
           </Button>
         </HStack>

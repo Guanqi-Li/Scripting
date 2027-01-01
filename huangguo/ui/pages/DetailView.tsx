@@ -7,6 +7,7 @@
 
 import {
   Button, HStack, Image, LazyHStack, LazyVGrid, ProgressView,
+  Rectangle,
   ScrollView, Spacer, Text, VStack, ZStack,
 } from "scripting"
 import { ACCENT, GOLD, PAGE_BACKGROUND, PAGE_PADDING, Pill } from "../../design"
@@ -61,9 +62,9 @@ export function DetailView(props: DetailViewProps) {
         action={props.onExit}>
         <Text font="subheadline" fontWeight="semibold"
           foregroundStyle="white"
-          padding={{ horizontal: 14, vertical: 7 }}
-          background="#23232B"
-          clipShape={{ type: "rect", cornerRadius: 999, style: "continuous" }}>
+          padding={{ horizontal: 16, vertical: 9 }}
+          glassEffect
+          contentShape="capsule">
           退出
         </Text>
       </Button>,
@@ -80,10 +81,6 @@ export function DetailView(props: DetailViewProps) {
             }}>
             <HStack spacing={16} alignment="top"
               frame={{ maxWidth: "infinity", alignment: "topLeading" }}>
-              <ZStack shadow={{ color: "rgba(0,0,0,0.65)", radius: 14, x: 0, y: 8 }}>
-                <RemoteImage url={detail?.cover || initial.cover}
-                  width={132} height={184} loader={loader} />
-              </ZStack>
               <VStack alignment="leading" spacing={7}
                 frame={{ maxWidth: "infinity", alignment: "topLeading" }}>
                 <Text font="title2" fontWeight="bold" lineLimit={2}
@@ -153,6 +150,24 @@ export function DetailView(props: DetailViewProps) {
                   : null}
               </VStack>
             </HStack>
+            {/* 作品信息下方放一张模糊封面，垫出氛围，不再纯黑。 */}
+            <ZStack alignment="center"
+                frame={{ width: portraitWidth() - 32, height: 210 }}
+                clipShape={{ type: "rect", cornerRadius: 16, style: "continuous" }}>
+              <ZStack blur={26} opacity={0.85}>
+                <RemoteImage url={detail?.cover || initial.cover}
+                  width={portraitWidth() - 32} height={210} loader={loader} />
+              </ZStack>
+              <Rectangle frame={{ width: portraitWidth() - 32, height: 210 }}
+                fill={{
+                  gradient: [
+                    { color: "rgba(0,0,0,0.25)", location: 0 },
+                    { color: "rgba(0,0,0,0.55)", location: 1 },
+                  ],
+                  startPoint: { x: 0.5, y: 0 },
+                  endPoint: { x: 0.5, y: 1 },
+                }} />
+            </ZStack>
             {detail?.tags.length
               ? <ScrollView axes="horizontal" scrollIndicator="hidden"
                   frame={{ height: 38 }}>
@@ -212,6 +227,15 @@ export function DetailView(props: DetailViewProps) {
                   </Button>
                 : null}
           </VStack>
+
+        {/* 清晰封面放在选集上方。 */}
+        <HStack alignment="center"
+            frame={{ maxWidth: "infinity", alignment: "center" }}>
+          <ZStack shadow={{ color: "rgba(0,0,0,0.65)", radius: 16, x: 0, y: 10 }}>
+            <RemoteImage url={detail?.cover || initial.cover}
+              width={184} height={258} loader={loader} />
+          </ZStack>
+        </HStack>
 
         <VStack alignment="leading" spacing={12}
           padding={{ horizontal: 16 }}
