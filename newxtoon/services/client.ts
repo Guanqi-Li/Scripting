@@ -57,7 +57,7 @@ export async function loadRanking(): Promise<Comic[]> {
 
 // 详情页：章节入口 href="/comics/{comicId}/chapters/{chapterId}"
 // 注意：初始 HTML 里只有第一话 + 最近 20 话（倒序），完整目录要靠
-// loadFullChaptersViaWebView 补全；这里先解析出能立刻显示的部分。
+// loadFullChapters 补全；这里先解析出能立刻显示的部分。
 
 export async function loadDetail(
   comic: Comic
@@ -70,96 +70,61 @@ export async function loadDetail(
   }
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-// 完整目录：站内目录是客户端分页加载的（每批 20 条，点「더 보기」追加），
-// 初始 HTML 拿不全。这里用隐藏 WebView 打开详情页，模拟点击把目录展开到底，
-// 再从渲染后的 DOM 里提取全部章节链接。不依赖它背后的接口长什么样。
-export async function loadFullChaptersViaWebView(
+// 完整目录：详情页 HTML 里带 data-chapters-url，接口
+// GET /comics/{id}/chapters?page=N 返回 JSON：
+// { chapters: [{id,title,date,...}], has_more, last_page, total }，每页 20 条、倒序。
+// 逐页拉完再正序返回。不再用隐藏 WebView 模拟点击（点错按钮/弹层状态都会让它失效）。
+export async function loadFullChapters(
   comicId: string,
   onProgress: (count: number) => void
 ): Promise<Chapter[]> {
-  const controller = new WebViewController()
-  const linkSelector = `a[href*="/comics/${comicId}/chapters/"]`
-  try {
-    const loaded = await controller.loadURL(`${BASE}/comics/${comicId}`)
-    if (!loaded) throw new Error("WebView 加载详情页失败")
-
-    const countLinks = async (): Promise<number> => {
-      const count = await controller.evaluateJavaScript<number>(
-        `document.querySelectorAll('${linkSelector}').length`
-      )
-      return count ?? 0
-    }
-
-    // 等目录出现；移动端布局下目录藏在「회차 목록」按钮后面，需要先点开（只点一次，免得把弹层关掉）
-    for (let i = 0; i < 10 && (await countLinks()) < 2; i++) {
-      await sleep(500)
-    }
-    if ((await countLinks()) < 2) {
-      await controller.evaluateJavaScript<boolean>(
-        `(() => {
-          const btn = [...document.querySelectorAll('button')]
-            .find((b) => b.textContent.includes('회차 목록'))
-          if (btn) { btn.click(); return true }
-          return false
-        })()`
-      )
-      for (let i = 0; i < 20 && (await countLinks()) < 2; i++) {
-        await sleep(500)
-      }
-    }
-
-    // 反复点「더 보기」直到按钮消失或条数不再增长
-    let lastCount = await countLinks()
-    onProgress(lastCount)
-    for (let round = 0; round < 100; round++) {
-      const clicked = await controller.evaluateJavaScript<boolean>(
-        `(() => {
-          const btn = [...document.querySelectorAll('button')]
-            .find((b) => b.textContent.trim().includes('더 보기') && !b.disabled)
-          if (btn) { btn.click(); return true }
-          return false
-        })()`
-      )
-      if (!clicked) break
-      let grew = false
-      for (let i = 0; i < 20; i++) {
-        await sleep(400)
-        const count = await countLinks()
-        if (count > lastCount) {
-          lastCount = count
-          onProgress(count)
-          grew = true
-          break
-        }
-      }
-      if (!grew) break
-    }
-
-    const json = await controller.evaluateJavaScript<string>(
-      `JSON.stringify([...document.querySelectorAll('${linkSelector}')].map((a) => ({
-        href: a.getAttribute('href'),
-        text: a.textContent.replace(/\\s+/g, ' ').trim(),
-      })))`
-    )
-    const rows: { href: string; text: string }[] = json ? JSON.parse(json) : []
-    const chapters: Chapter[] = []
-    const seen = new Set<string>()
-    for (const row of rows) {
-      const chapterId = row.href.match(/\/chapters\/(\d+)/)?.[1]
-      if (!chapterId || seen.has(chapterId)) continue
-      // 跳过「첫 화 보기 / 이전화 / 다음화」这类导航链接，只留目录条目
-      if (/첫 화|이전화|다음화/.test(row.text)) continue
-      seen.add(chapterId)
-      chapters.push({ comicId, chapterId, title: row.text || `章节 ${chapterId}` })
-    }
-    return sortChaptersAscending(chapters)
-  } finally {
-    controller.dispose()
+  interface ChaptersPage {
+    chapters?: { id: number; title?: string }[]
+    has_more?: boolean
+    last_page?: number
   }
+  async function fetchPage(page: number): Promise<ChaptersPage> {
+    const text = await fetchText(`${BASE}/comics/${comicId}/chapters?page=${page}`)
+    return JSON.parse(text) as ChaptersPage
+  }
+
+  const first = await fetchPage(1)
+  const byPage = new Map<number, Chapter[]>()
+  const toChapters = (data: ChaptersPage): Chapter[] =>
+    (data.chapters ?? []).map((row) => ({
+      comicId,
+      chapterId: String(row.id),
+      title: row.title || `章节 ${row.id}`,
+    }))
+  byPage.set(1, toChapters(first))
+  let fetched = byPage.get(1)!.length
+  onProgress(fetched)
+
+  const lastPage = Math.max(1, first.last_page ?? 1)
+  const queue: number[] = []
+  for (let page = 2; page <= lastPage; page++) queue.push(page)
+  async function worker() {
+    while (queue.length > 0) {
+      const page = queue.shift()!
+      const data = await fetchPage(page)
+      const chapters = toChapters(data)
+      byPage.set(page, chapters)
+      fetched += chapters.length
+      onProgress(fetched)
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker()])
+
+  const all: Chapter[] = []
+  const seen = new Set<string>()
+  for (let page = 1; page <= lastPage; page++) {
+    for (const chapter of byPage.get(page) ?? []) {
+      if (seen.has(chapter.chapterId)) continue
+      seen.add(chapter.chapterId)
+      all.push(chapter)
+    }
+  }
+  return sortChaptersAscending(all)
 }
 
 export async function loadChapter(chapter: Chapter): Promise<ChapterPage> {

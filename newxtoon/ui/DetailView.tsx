@@ -16,7 +16,7 @@ import {
 } from "scripting"
 import { translateFixed } from "../domain/format"
 import type { Chapter, Comic } from "../domain/types"
-import { loadDetail, loadFullChaptersViaWebView } from "../services/client"
+import { loadDetail, loadFullChapters } from "../services/client"
 import { Library } from "../services/library"
 import { ReaderView } from "./ReaderView"
 
@@ -74,7 +74,7 @@ export function DetailView({ comic }: { comic: Comic }) {
 
     setCompleting(true)
     try {
-      const full = await loadFullChaptersViaWebView(comic.id, (count) => {
+      const full = await loadFullChapters(comic.id, (count) => {
         setStatus(`正在补全完整目录…已获取 ${count} 条`)
       })
       if (full.length > 0) {
