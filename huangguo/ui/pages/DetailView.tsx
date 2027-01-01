@@ -65,6 +65,10 @@ export function DetailView(props: DetailViewProps) {
     <ZStack alignment="top"
         ignoresSafeArea={{ regions: "container", edges: "top" }}
         frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
+    <ScrollView scrollIndicator="hidden">
+      {/* 底图在滚动内容里，跟着页面一起滚，不固定。 */}
+      <ZStack alignment="top"
+          frame={{ maxWidth: "infinity", alignment: "top" }}>
       <ZStack alignment="top"
           frame={{ width: portraitWidth(), height: 800 }}
           mask={<Rectangle
@@ -96,7 +100,6 @@ export function DetailView(props: DetailViewProps) {
             endPoint: { x: 0.5, y: 1 },
           }} />
       </ZStack>
-    <ScrollView scrollIndicator="hidden">
       <VStack alignment="leading" spacing={20}
         padding={{ bottom: 40 }}
         frame={{ maxWidth: "infinity", alignment: "leading" }}>
@@ -316,6 +319,7 @@ export function DetailView(props: DetailViewProps) {
             </VStack>
           : null}
       </VStack>
+      </ZStack>
     </ScrollView>
     <DetailTopBar onBack={props.onBack} onExit={props.onExit} />
     </ZStack>
