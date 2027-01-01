@@ -19,7 +19,7 @@ import {
 
 export const ROOT_TOP_INSET = 112
 const BAR_HEIGHT = 104
-const BLUR_HEIGHT = 136
+const BLUR_HEIGHT = 148
 
 function makeSmoothMask() {
   return Array.from({ length: 25 }, (_, i) => {
@@ -43,11 +43,11 @@ export function TopGradient({
   const base = dark ? "0,0,0" : grouped ? "242,242,247" : "255,255,255"
   const softMask = makeSmoothMask()
   const strongMask = makeSmoothMask()
-  const deepHeight = Math.round(height * 0.72)
+  const strongHeight = Math.round(height * 0.78)
   const gradient = Array.from({ length: 25 }, (_, i) => {
     const t = i / 24
     const x = Math.min(1, Math.max(0, (t - 0.3) / 0.7))
-    const alpha = 0.45 * (1 - x * x * (3 - 2 * x))
+    const alpha = (dark ? 0.6 : 0.6) * (1 - x * x * (3 - 2 * x))
     return { color: `rgba(${base},${alpha.toFixed(3)})`, location: t }
   })
   return (
@@ -73,11 +73,11 @@ export function TopGradient({
         allowsHitTesting={false}
       />
       <Rectangle
-        frame={{ maxWidth: "infinity", height: deepHeight }}
+        frame={{ maxWidth: "infinity", height: strongHeight }}
         fill="regularMaterial"
         mask={
           <Rectangle
-            frame={{ maxWidth: "infinity", height: deepHeight }}
+            frame={{ maxWidth: "infinity", height: strongHeight }}
             fill={{
               gradient: strongMask,
               startPoint: { x: 0.5, y: 0 },

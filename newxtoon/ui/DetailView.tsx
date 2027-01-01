@@ -5,6 +5,7 @@ import {
   HStack,
   Image,
   LazyVStack,
+  Navigation,
   NavigationLink,
   Picker,
   ProgressView,
@@ -21,10 +22,11 @@ import { translateFixed } from "../domain/format"
 import type { Chapter, Comic } from "../domain/types"
 import { loadDetail, loadFullChapters } from "../services/client"
 import { Library } from "../services/library"
-import { TopGradient } from "./chrome"
+import { ROOT_TOP_INSET, TopGradient } from "./chrome"
 import { ReaderView } from "./ReaderView"
 
 export function DetailView({ comic }: { comic: Comic }) {
+  const dismiss = Navigation.useDismiss()
   const [chapters, setChapters] = useState<Chapter[]>([])
   const [loading, setLoading] = useState(true)
   const [completing, setCompleting] = useState(false)
@@ -120,21 +122,12 @@ export function DetailView({ comic }: { comic: Comic }) {
     <ZStack
       alignment="topLeading"
       frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
-    >
-      <Rectangle
-        fill="systemGroupedBackground"
-        frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
-        ignoresSafeArea={{ regions: "container", edges: "top" }}
-        allowsHitTesting={false}
-      />
-    <ScrollView
-      navigationTitle={comic.title}
-      navigationBarTitleDisplayMode="inline"
+      ignoresSafeArea={{ regions: "container", edges: "top" }}
+      background="systemGroupedBackground"
+      navigationBarVisibility="hidden"
       toolbarVisibility={{ visibility: "hidden", bars: ["tabBar", "bottomBar"] }}
-      toolbarBackgroundVisibility={{
-        visibility: "hidden",
-        bars: ["navigationBar"],
-      }}
+    >
+    <ScrollView
       navigationDestination={{
         isPresented: reading !== null,
         onChanged: (presented: boolean) => {
@@ -153,7 +146,7 @@ export function DetailView({ comic }: { comic: Comic }) {
         ),
       }}
     >
-      <VStack alignment="leading" spacing={16} padding={{ horizontal: 16, top: 2, bottom: 32 }}>
+      <VStack alignment="leading" spacing={16} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 32 }}>
         <VStack
           alignment="leading"
           spacing={14}
@@ -298,15 +291,38 @@ export function DetailView({ comic }: { comic: Comic }) {
         </LazyVStack>
       </VStack>
     </ScrollView>
-      <VStack
-        spacing={0}
-        frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
-        ignoresSafeArea={{ regions: "container", edges: "top" }}
-        allowsHitTesting={false}
+    <TopGradient height={148} grouped />
+    <VStack
+      spacing={0}
+      frame={{ maxWidth: "infinity", height: 104 }}
+      ignoresSafeArea={{ regions: "container", edges: "top" }}
+    >
+      <Spacer />
+      <ZStack
+        alignment="center"
+        padding={{ horizontal: 16, bottom: 10 }}
+        frame={{ maxWidth: "infinity", height: 44 }}
       >
-        <TopGradient height={132} grouped />
-        <Spacer />
-      </VStack>
+        <HStack frame={{ maxWidth: "infinity" }}>
+          <Button
+            accessibilityLabel="返回"
+            buttonStyle="plain"
+            action={() => dismiss()}
+          >
+            <Image
+              systemName="chevron.left"
+              font="headline"
+              frame={{ width: 38, height: 38 }}
+              glassEffect
+            />
+          </Button>
+          <Spacer />
+        </HStack>
+        <Text font="headline" lineLimit={1} padding={{ horizontal: 52 }}>
+          {comic.title}
+        </Text>
+      </ZStack>
+    </VStack>
     </ZStack>
   )
 }
