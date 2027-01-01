@@ -7,11 +7,8 @@ import {
   Image,
   LazyVStack,
   Navigation,
-  NavigationLink,
-  Picker,
   ProgressView,
   Rectangle,
-  Script,
   ScrollView,
   Spacer,
   Text,
@@ -115,7 +112,13 @@ export function DetailView({ comic }: { comic: Comic }) {
 
   const shown = order === "asc" ? chapters : [...chapters].reverse()
   const firstChapter = chapters[0]
-  const latestChapter = chapters[chapters.length - 1]
+  const lastTitle = lastEntry
+    ? translateFixed(
+        chapters.find((c) => c.chapterId === lastEntry.chapter.chapterId)?.title ??
+          lastEntry.chapter.title
+      )
+    : ""
+  const lastLabel = lastTitle.match(/第\s*\d+\s*话/)?.[0] ?? lastTitle
 
   const divider = (
     <Rectangle
@@ -133,6 +136,11 @@ export function DetailView({ comic }: { comic: Comic }) {
       navigationBarVisibility="hidden"
       toolbarVisibility={{ visibility: "hidden", bars: ["tabBar", "bottomBar"] }}
     >
+    <Rectangle
+      fill="systemGroupedBackground"
+      frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
+      ignoresSafeArea={{ regions: "container", edges: "all" }}
+    />
     <ScrollView
       navigationDestination={{
         isPresented: reading !== null,
@@ -154,7 +162,7 @@ export function DetailView({ comic }: { comic: Comic }) {
     >
       <ZStack alignment="topLeading">
         {cover ? (
-          <ZStack alignment="topLeading" frame={{ maxWidth: "infinity", height: 360 }} allowsHitTesting={false}>
+          <ZStack alignment="topLeading" frame={{ maxWidth: "infinity", height: 360 }} clipShape="rect" allowsHitTesting={false}>
             <Image imageUrl={cover} resizable scaleToFill frame={{ maxWidth: "infinity", height: 360 }} clipShape="rect" blur={36} opacity={0.45} />
             <Rectangle frame={{ maxWidth: "infinity", height: 360 }} fill={{ gradient: [
               { color: `rgba(${groupedRgb},0)`, location: 0 },
@@ -208,7 +216,7 @@ export function DetailView({ comic }: { comic: Comic }) {
                 {lastEntry ? (
                   <Button
                     buttonStyle="borderedProminent"
-                    title={`▶ 继续阅读 · ${translateFixed(lastEntry.chapter.title).match(/第\s*\d+\s*话/)?.[0] ?? translateFixed(lastEntry.chapter.title)}`}
+                    title={`▶ 继续阅读 · ${lastLabel}`}
                     action={() =>
                       setReading({ chapter: lastEntry.chapter, page: lastEntry.page ?? 0 })
                     }
