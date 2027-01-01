@@ -67,7 +67,7 @@ export function ReaderView({
       throw new Error(`没解析到正文图片（HTML ${page.htmlLength} 字符）`)
     }
     preloadImages(page.images.slice(0, 3))
-    return { chapter: { ...chapter, title: page.title || chapter.title }, page }
+    return { chapter: { ...chapter, title: chapter.title || page.title }, page }
   }
 
   async function start(chapter: Chapter) {
@@ -171,6 +171,58 @@ export function ReaderView({
       background="#ffffff"
       colorScheme="light"
       ignoresSafeArea={{ regions: "container", edges: "top" }}
+      sheet={{
+        isPresented: showCatalog,
+        onChanged: (presented: boolean) => setShowCatalog(presented),
+        content: (
+          <VStack alignment="leading" spacing={0} frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }} background="systemBackground" presentationDetents={["medium", "large"]} presentationDragIndicator="visible" presentationBackgroundInteraction={{ enabledUpThrough: "medium" }}>
+            <HStack padding={{ horizontal: 16, top: 18, bottom: 12 }} frame={{ maxWidth: "infinity" }}>
+              <Text font="headline">目录</Text>
+              <Spacer />
+              <Button buttonStyle="plain" action={() => setCatalogOrder(catalogOrder === "asc" ? "desc" : "asc")}>
+                <Text font="subheadline" foregroundStyle="systemBlue" padding={{ horizontal: 12, vertical: 6 }} background={{ style: "tertiarySystemFill", shape: { type: "capsule" } }}>
+                  {catalogOrder === "asc" ? "⇅ 正序" : "⇅ 倒序"}
+                </Text>
+              </Button>
+              <Button buttonStyle="plain" action={() => toggleCatalog(false)}>
+                <Text font="subheadline" foregroundStyle="secondaryLabel" padding={{ leading: 12 }}>✕</Text>
+              </Button>
+            </HStack>
+            <Divider />
+            <ScrollView frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
+              <LazyVStack alignment="leading" spacing={0} padding={{ horizontal: 12 }}>
+                {catalogError && catalog.length === 0 ? (
+                  <Button buttonStyle="plain" action={() => toggleCatalog(true)}>
+                    <Text font="subheadline" foregroundStyle="systemRed" padding>{catalogError}</Text>
+                  </Button>
+                ) : null}
+                {catalogLoading && catalog.length === 0 ? (
+                  <HStack spacing={10} padding>
+                    <ProgressView progressViewStyle="circular" />
+                    <Text font="subheadline">加载目录中…</Text>
+                  </HStack>
+                ) : null}
+                {(catalogOrder === "desc" ? [...catalog].reverse() : catalog).map((chapter) => (
+                  <VStack key={chapter.chapterId} spacing={0}>
+                    <Button buttonStyle="plain" action={() => jumpTo(chapter)}>
+                      <HStack spacing={8} padding={{ horizontal: 12, vertical: 13 }} frame={{ maxWidth: "infinity", alignment: "leading" }} contentShape="rect" background={chapter.chapterId === current.chapter.chapterId ? { style: "rgba(0,122,255,0.10)", shape: { type: "rect", cornerRadius: 10 } } : undefined}>
+                        <Text font="subheadline" fontWeight={chapter.chapterId === current.chapter.chapterId ? "bold" : "regular"} foregroundStyle={chapter.chapterId === current.chapter.chapterId ? "systemBlue" : "label"} lineLimit={1}>
+                          {translateFixed(chapter.title)}
+                        </Text>
+                        {chapter.chapterId === current.chapter.chapterId ? (
+                          <Text font="caption" foregroundStyle="systemBlue">当前</Text>
+                        ) : null}
+                        <Spacer />
+                      </HStack>
+                    </Button>
+                    <Divider />
+                  </VStack>
+                ))}
+              </LazyVStack>
+            </ScrollView>
+          </VStack>
+        ),
+      }}
     >
       <ScrollViewReader>
         {(proxy) => (
@@ -325,62 +377,6 @@ export function ReaderView({
           </HStack>
         </VStack>
       ) : null}
-
-      <VStack
-        frame={{ width: 1, height: 1 }}
-        sheet={{
-          isPresented: showCatalog,
-          onChanged: (presented: boolean) => setShowCatalog(presented),
-          content: (
-            <VStack alignment="leading" spacing={0} frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }} background="systemBackground" presentationDetents={["medium", "large"]} presentationDragIndicator="visible" presentationBackgroundInteraction={{ enabledUpThrough: "medium" }}>
-              <HStack padding={{ horizontal: 16, top: 18, bottom: 12 }} frame={{ maxWidth: "infinity" }}>
-                <Text font="headline">目录</Text>
-                <Spacer />
-                <Button buttonStyle="plain" action={() => setCatalogOrder(catalogOrder === "asc" ? "desc" : "asc")}>
-                  <Text font="subheadline" foregroundStyle="systemBlue" padding={{ horizontal: 12, vertical: 6 }} background={{ style: "tertiarySystemFill", shape: { type: "capsule" } }}>
-                    {catalogOrder === "asc" ? "⇅ 正序" : "⇅ 倒序"}
-                  </Text>
-                </Button>
-                <Button buttonStyle="plain" action={() => toggleCatalog(false)}>
-                  <Text font="subheadline" foregroundStyle="secondaryLabel" padding={{ leading: 12 }}>✕</Text>
-                </Button>
-              </HStack>
-              <Divider />
-              <ScrollView frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
-                <LazyVStack alignment="leading" spacing={0} padding={{ horizontal: 12 }}>
-                  {catalogError && catalog.length === 0 ? (
-                    <Button buttonStyle="plain" action={() => toggleCatalog(true)}>
-                      <Text font="subheadline" foregroundStyle="systemRed" padding>{catalogError}</Text>
-                    </Button>
-                  ) : null}
-                  {catalogLoading && catalog.length === 0 ? (
-                    <HStack spacing={10} padding>
-                      <ProgressView progressViewStyle="circular" />
-                      <Text font="subheadline">加载目录中…</Text>
-                    </HStack>
-                  ) : null}
-                  {(catalogOrder === "desc" ? [...catalog].reverse() : catalog).map((chapter) => (
-                    <VStack key={chapter.chapterId} spacing={0}>
-                      <Button buttonStyle="plain" action={() => jumpTo(chapter)}>
-                        <HStack spacing={8} padding={{ horizontal: 12, vertical: 13 }} frame={{ maxWidth: "infinity", alignment: "leading" }} contentShape="rect" background={chapter.chapterId === current.chapter.chapterId ? { style: "rgba(0,122,255,0.10)", shape: { type: "rect", cornerRadius: 10 } } : undefined}>
-                          <Text font="subheadline" fontWeight={chapter.chapterId === current.chapter.chapterId ? "bold" : "regular"} foregroundStyle={chapter.chapterId === current.chapter.chapterId ? "systemBlue" : "label"} lineLimit={1}>
-                            {translateFixed(chapter.title)}
-                          </Text>
-                          {chapter.chapterId === current.chapter.chapterId ? (
-                            <Text font="caption" foregroundStyle="systemBlue">当前</Text>
-                          ) : null}
-                          <Spacer />
-                        </HStack>
-                      </Button>
-                      <Divider />
-                    </VStack>
-                  ))}
-                </LazyVStack>
-              </ScrollView>
-            </VStack>
-          ),
-        }}
-      />
     </ZStack>
   )
 }
