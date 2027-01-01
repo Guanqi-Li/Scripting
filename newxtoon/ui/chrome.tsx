@@ -18,9 +18,16 @@ import {
 export const ROOT_TOP_INSET = 112
 const BAR_HEIGHT = 104
 
-export function TopGradient({ height = BAR_HEIGHT }: { height?: number }) {
+export function TopGradient({
+  height = BAR_HEIGHT,
+  grouped = false,
+}: {
+  height?: number
+  grouped?: boolean
+}) {
   const dark = useColorScheme() === "dark"
-  const base = dark ? "0,0,0" : "255,255,255"
+  // grouped 匹配详情页 systemGroupedBackground（浅 #F2F2F7 / 深 #000000）
+  const base = dark ? "0,0,0" : grouped ? "242,242,247" : "255,255,255"
   const maskColors = Array.from({ length: 25 }, (_, i) => {
     const x = i / 24
     return `rgba(255,255,255,${(1 - x * x * (3 - 2 * x)).toFixed(3)})`
@@ -28,7 +35,7 @@ export function TopGradient({ height = BAR_HEIGHT }: { height?: number }) {
   const gradient = Array.from({ length: 25 }, (_, i) => {
     const t = i / 24
     const x = Math.min(1, Math.max(0, (t - 0.3) / 0.7))
-    const alpha = 0.95 * (1 - x * x * (3 - 2 * x))
+    const alpha = 0.55 * (1 - x * x * (3 - 2 * x))
     return { color: `rgba(${base},${alpha.toFixed(3)})`, location: t }
   })
   return (

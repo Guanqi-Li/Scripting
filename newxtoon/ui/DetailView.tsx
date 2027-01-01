@@ -121,11 +121,16 @@ export function DetailView({ comic }: { comic: Comic }) {
       alignment="topLeading"
       frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
     >
+      <Rectangle
+        fill="systemGroupedBackground"
+        frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
+        ignoresSafeArea={{ regions: "container", edges: "top" }}
+        allowsHitTesting={false}
+      />
     <ScrollView
       navigationTitle={comic.title}
       navigationBarTitleDisplayMode="inline"
       toolbarVisibility={{ visibility: "hidden", bars: ["tabBar", "bottomBar"] }}
-      background="systemGroupedBackground"
       toolbarBackgroundVisibility={{
         visibility: "hidden",
         bars: ["navigationBar"],
@@ -293,7 +298,15 @@ export function DetailView({ comic }: { comic: Comic }) {
         </LazyVStack>
       </VStack>
     </ScrollView>
-    <TopGradient height={116} />
+      <VStack
+        spacing={0}
+        frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
+        ignoresSafeArea={{ regions: "container", edges: "top" }}
+        allowsHitTesting={false}
+      >
+        <TopGradient height={132} grouped />
+        <Spacer />
+      </VStack>
     </ZStack>
   )
 }
