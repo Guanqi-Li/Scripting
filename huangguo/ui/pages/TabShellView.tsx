@@ -2,8 +2,8 @@
 // Page content and push state arrive as props/elements.
 
 import {
-  Button, HStack, Image, NavigationStack, Rectangle, Spacer,
-  Text, VStack, ZStack,
+  Button, GeometryReader, HStack, Image, NavigationStack, Rectangle,
+  Spacer, Text, VStack, ZStack,
 } from "scripting"
 import { PAGE_BACKGROUND } from "../../design"
 
@@ -16,9 +16,16 @@ export type TabShellViewProps = {
 }
 
 export function TabShellView(props: TabShellViewProps) {
+  // 顶栏画到屏幕最顶（所有 tab 一致）：ZStack 忽略顶部安全区，
+  // logo 行按真实状态栏高度下避，内容整体下移同样的高度，
+  // 位置和之前一致，只是背景/渐变延伸到顶。
   return <NavigationStack preferredColorScheme="dark">
-    <ZStack alignment="topLeading"
+    <GeometryReader>{(proxy: any) => {
+      const topInset = typeof proxy?.safeAreaInsets?.top === "number"
+        ? proxy.safeAreaInsets.top : 54
+      return <ZStack alignment="topLeading"
       frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
+      ignoresSafeArea={{ regions: "container", edges: "top" }}
       background={PAGE_BACKGROUND}
       navigationBarVisibility="hidden"
       navigationDestination={{
@@ -26,11 +33,14 @@ export function TabShellView(props: TabShellViewProps) {
         onChanged: props.onPushPresentedChange,
         content: props.pushContent,
       }}>
-      {props.content as never}
+      <VStack spacing={0} padding={{ top: topInset }}
+          frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
+        {props.content as never}
+      </VStack>
       <VStack spacing={0}
         frame={{ maxWidth: "infinity", alignment: "topLeading" }}>
       <HStack spacing={8}
-        padding={{ leading: 16, trailing: 16, top: 4, bottom: 8 }}
+        padding={{ leading: 16, trailing: 16, top: topInset + 4, bottom: 8 }}
         frame={{ maxWidth: "infinity", alignment: "leading" }}
         background={{
           gradient: [
@@ -65,5 +75,6 @@ export function TabShellView(props: TabShellViewProps) {
         }} />
       </VStack>
     </ZStack>
+    }}</GeometryReader>
   </NavigationStack>
 }

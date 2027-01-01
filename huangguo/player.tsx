@@ -111,13 +111,13 @@ export function FullscreenPlayerView({ session, onDismiss }: {
               <Button buttonStyle="plain" action={onDismiss}>
                 <Image systemName="xmark" font={17} foregroundStyle="white"
                   frame={{ width: 44, height: 44 }}
-                  glassEffect={{ type: "circle" }}
+                  glassEffect={{ type: "rect", cornerRadius: 22 }}
                   contentShape="circle" />
               </Button>
               <Spacer />
               <VStack spacing={2} alignment="center"
                   padding={{ horizontal: 18, vertical: 7 }}
-                  glassEffect={{ type: "capsule" }}>
+                  glassEffect>
                 <Text font="headline" foregroundStyle="white" lineLimit={1}>
                   {session.title}
                 </Text>
@@ -130,7 +130,7 @@ export function FullscreenPlayerView({ session, onDismiss }: {
               <Spacer />
               <Button buttonStyle="plain" action={() => session.refetch()}>
                 <HStack spacing={4} padding={{ horizontal: 14, vertical: 11 }}
-                    glassEffect={{ type: "capsule" }}
+                    glassEffect
                     contentShape="capsule">
                   <Image systemName="arrow.counterclockwise" font={16}
                     foregroundStyle="white" />
