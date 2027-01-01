@@ -37,9 +37,9 @@ export const Library = {
   history(): HistoryEntry[] {
     return storageGet<HistoryEntry[]>("history", [])
   },
-  recordHistory(comic: Comic, chapter: Chapter) {
+  recordHistory(comic: Comic, chapter: Chapter, page = 0) {
     const rest = Library.history().filter((entry) => entry.comic.id !== comic.id)
-    storageSet("history", [{ comic, chapter, at: Date.now() }, ...rest].slice(0, 50))
+    storageSet("history", [{ comic, chapter, page, at: Date.now() }, ...rest].slice(0, 50))
     const read = Library.readChapters(comic.id)
     if (!read.includes(chapter.chapterId)) {
       storageSet(`read:${comic.id}`, [...read, chapter.chapterId])
@@ -47,6 +47,15 @@ export const Library = {
   },
   lastChapter(comicId: string): Chapter | null {
     return Library.history().find((entry) => entry.comic.id === comicId)?.chapter ?? null
+  },
+  lastEntry(comicId: string): HistoryEntry | null {
+    return Library.history().find((entry) => entry.comic.id === comicId) ?? null
+  },
+  clearHistory() {
+    storageSet("history", [])
+  },
+  removeFavorite(comicId: string) {
+    storageSet("favorites", Library.favorites().filter((comic) => comic.id !== comicId))
   },
   readChapters(comicId: string): string[] {
     return storageGet<string[]>(`read:${comicId}`, [])

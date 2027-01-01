@@ -19,7 +19,7 @@ test("parser is pure: no network, no UI imports", () => {
 })
 
 test("ui does not parse HTML", () => {
-  for (const file of ["ui/HomeView.tsx", "ui/DetailView.tsx", "ui/ReaderView.tsx", "ui/ComicRow.tsx"]) {
+  for (const file of ["ui/HomeView.tsx", "ui/ShelfView.tsx", "ui/SearchView.tsx", "ui/DetailView.tsx", "ui/ReaderView.tsx", "ui/ComicGrid.tsx", "ui/ComicRow.tsx"]) {
     const code = read(file)
     assert.ok(!code.includes("parseComicList") && !code.includes("parseChapters"), file)
   }

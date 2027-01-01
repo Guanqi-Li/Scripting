@@ -1,10 +1,22 @@
-// ui/DetailView.tsx — UI 层：作品详情与目录，只管展示；数据来自 services。
+// ui/DetailView.tsx — UI 层：作品详情（头图/简介/收藏/续读）与完整目录（正序/倒序）。
 
-import { Button, HStack, List, NavigationLink, ProgressView, Section, Text, useEffect, useState } from "scripting"
+import {
+  Button,
+  HStack,
+  Image,
+  List,
+  NavigationLink,
+  Picker,
+  ProgressView,
+  Section,
+  Text,
+  VStack,
+  useEffect,
+  useState,
+} from "scripting"
 import type { Chapter, Comic } from "../domain/types"
 import { loadDetail, loadFullChaptersViaWebView } from "../services/client"
 import { Library } from "../services/library"
-import { ComicRow } from "./ComicRow"
 import { ReaderView } from "./ReaderView"
 
 export function DetailView({ comic }: { comic: Comic }) {
@@ -12,11 +24,13 @@ export function DetailView({ comic }: { comic: Comic }) {
   const [loading, setLoading] = useState(true)
   const [completing, setCompleting] = useState(false)
   const [error, setError] = useState("")
-  const [diagnostic, setDiagnostic] = useState("")
+  const [status, setStatus] = useState("")
   const [description, setDescription] = useState("")
+  const [cover, setCover] = useState(comic.cover)
   const [favorite, setFavorite] = useState(() => Library.isFavorite(comic.id))
   const [readIds, setReadIds] = useState<string[]>(() => Library.readChapters(comic.id))
-  const lastChapter = Library.lastChapter(comic.id)
+  const [order, setOrder] = useState("asc")
+  const lastEntry = Library.lastEntry(comic.id)
 
   async function load() {
     setLoading(true)
@@ -24,42 +38,46 @@ export function DetailView({ comic }: { comic: Comic }) {
     const cached = Library.cachedChapters(comic.id)
     if (cached.length > 0) {
       setChapters(cached)
-      setDiagnostic(`完整目录共 ${cached.length} 话 · 正序（缓存，正在后台更新…）`)
+      setStatus(`完整目录共 ${cached.length} 话（缓存，正在后台更新…）`)
     }
     try {
       const result = await loadDetail(comic)
       setDescription(result.info.description)
+      if (result.info.cover) setCover(result.info.cover)
       if (cached.length === 0) {
         setChapters(result.chapters)
-        setDiagnostic(`已显示 ${result.chapters.length} 话，正在补全完整目录…`)
+        setStatus(`已显示 ${result.chapters.length} 话，正在补全完整目录…`)
       }
-      if (result.chapters.length === 0) {
+      if (result.chapters.length === 0 && cached.length === 0) {
         setError("详情页没解析到章节链接。")
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      if (cached.length === 0) {
+        setError(e instanceof Error ? e.message : String(e))
+      }
     } finally {
       setLoading(false)
     }
 
-    // 后台补全完整目录（正序），补到多少显示多少
     setCompleting(true)
     try {
       const full = await loadFullChaptersViaWebView(comic.id, (count) => {
-        setDiagnostic(`正在补全完整目录…已获取 ${count} 条`)
+        setStatus(`正在补全完整目录…已获取 ${count} 条`)
       })
       if (full.length > 0) {
         setChapters(full)
         Library.cacheChapters(comic.id, full)
         setReadIds(Library.readChapters(comic.id))
-        setDiagnostic(`完整目录共 ${full.length} 话 · 正序`)
-      } else {
-        setDiagnostic("完整目录补全失败，先显示已解析到的章节")
+        setStatus(`完整目录共 ${full.length} 话`)
+      } else if (cached.length === 0) {
+        setStatus("完整目录补全失败，先显示已解析到的章节")
       }
     } catch (e) {
-      setDiagnostic(
-        `完整目录补全失败（${e instanceof Error ? e.message : String(e)}），先显示已解析到的章节`
-      )
+      if (cached.length === 0) {
+        setStatus(
+          `完整目录补全失败（${e instanceof Error ? e.message : String(e)}），先显示已解析到的章节`
+        )
+      }
     } finally {
       setCompleting(false)
     }
@@ -69,25 +87,75 @@ export function DetailView({ comic }: { comic: Comic }) {
     load()
   }, [])
 
+  const shown = order === "asc" ? chapters : [...chapters].reverse()
+  const firstChapter = chapters[0]
+  const latestChapter = chapters[chapters.length - 1]
+
   return (
     <List navigationTitle={comic.title}>
       <Section>
-        <ComicRow comic={comic} />
+        <HStack alignment="top" spacing={14}>
+          {cover ? (
+            <Image
+              imageUrl={cover}
+              resizable
+              scaleToFit
+              frame={{ width: 104, height: 140 }}
+              placeholder={<ProgressView progressViewStyle="circular" />}
+            />
+          ) : null}
+          <VStack alignment="leading" spacing={8}>
+            <Text font="headline">{comic.title}</Text>
+            {comic.latest ? (
+              <Text font="caption" foregroundStyle="secondaryLabel">
+                {`最新 ${comic.latest}`}
+              </Text>
+            ) : null}
+            {chapters.length > 0 ? (
+              <Text font="caption" foregroundStyle="secondaryLabel">
+                {`共 ${chapters.length} 话 · 已读 ${readIds.length} 话`}
+              </Text>
+            ) : null}
+            <Button
+              title={favorite ? "★ 已收藏" : "☆ 收藏"}
+              action={() => setFavorite(Library.toggleFavorite(comic))}
+            />
+          </VStack>
+        </HStack>
         {description ? <Text font="caption">{description}</Text> : null}
         <HStack spacing={24}>
-          <Button
-            title={favorite ? "★ 已收藏" : "☆ 收藏"}
-            action={() => setFavorite(Library.toggleFavorite(comic))}
-          />
-          {lastChapter ? (
+          {lastEntry ? (
             <NavigationLink
-              destination={<ReaderView comic={comic} initialChapter={lastChapter} />}
+              destination={
+                <ReaderView
+                  comic={comic}
+                  initialChapter={lastEntry.chapter}
+                  initialPage={lastEntry.page ?? 0}
+                />
+              }
             >
-              <Text>{`继续阅读 ${lastChapter.title}`}</Text>
+              <Text>{`▶ 继续阅读 ${lastEntry.chapter.title}`}</Text>
+            </NavigationLink>
+          ) : firstChapter ? (
+            <NavigationLink
+              destination={<ReaderView comic={comic} initialChapter={firstChapter} />}
+            >
+              <Text>▶ 开始阅读</Text>
+            </NavigationLink>
+          ) : null}
+          {latestChapter && latestChapter !== firstChapter ? (
+            <NavigationLink
+              destination={<ReaderView comic={comic} initialChapter={latestChapter} />}
+            >
+              <Text>{`最新 ${latestChapter.title}`}</Text>
             </NavigationLink>
           ) : null}
         </HStack>
-        {diagnostic ? <Text font="caption">{diagnostic}</Text> : null}
+        {status ? (
+          <Text font="caption" foregroundStyle="secondaryLabel">
+            {status}
+          </Text>
+        ) : null}
         {completing ? (
           <HStack spacing={12}>
             <ProgressView progressViewStyle="circular" />
@@ -96,7 +164,16 @@ export function DetailView({ comic }: { comic: Comic }) {
         ) : null}
       </Section>
 
-      <Section title={`章节（正序 · 共 ${chapters.length} 话）`}>
+      <Section title={`目录（共 ${chapters.length} 话）`}>
+        <Picker
+          title="顺序"
+          pickerStyle="segmented"
+          value={order}
+          onChanged={setOrder}
+        >
+          <Text tag="asc">正序</Text>
+          <Text tag="desc">倒序</Text>
+        </Picker>
         {loading ? (
           <HStack spacing={12}>
             <ProgressView progressViewStyle="circular" />
@@ -109,7 +186,7 @@ export function DetailView({ comic }: { comic: Comic }) {
             <Button title="重试" action={load} />
           </VStack>
         ) : null}
-        {chapters.map((chapter) => (
+        {shown.map((chapter) => (
           <NavigationLink
             key={chapter.chapterId}
             destination={<ReaderView comic={comic} initialChapter={chapter} />}
@@ -117,7 +194,9 @@ export function DetailView({ comic }: { comic: Comic }) {
             <HStack spacing={8}>
               <Text>{chapter.title}</Text>
               {readIds.includes(chapter.chapterId) ? (
-                <Text font="caption">✓ 已读</Text>
+                <Text font="caption" foregroundStyle="secondaryLabel">
+                  ✓ 已读
+                </Text>
               ) : null}
             </HStack>
           </NavigationLink>

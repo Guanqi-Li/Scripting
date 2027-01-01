@@ -1,32 +1,71 @@
-// ui/ReaderView.tsx — UI 层：章节长图阅读，只管展示与翻话。
+// ui/ReaderView.tsx — UI 层：连续长图阅读。
+// 轻点切换控制栏；读到章末自动接下一章；后续图片预加载；按页记录进度，续读恢复页码。
 
-import { Button, HStack, Image, LazyVStack, ProgressView, ScrollView, Text, VStack, useEffect, useState } from "scripting"
+import {
+  Button,
+  HStack,
+  Image,
+  LazyVStack,
+  ProgressView,
+  ScrollView,
+  ScrollViewReader,
+  Text,
+  VStack,
+  ZStack,
+  useEffect,
+  useRef,
+  useState,
+} from "scripting"
 import type { Chapter, ChapterPage, Comic } from "../domain/types"
-import { loadChapter } from "../services/client"
+import { loadChapter, preloadImages } from "../services/client"
 import { Library } from "../services/library"
 
-export function ReaderView({ comic, initialChapter }: { comic: Comic; initialChapter: Chapter }) {
-  const [chapter, setChapter] = useState(initialChapter)
-  const [page, setPage] = useState<ChapterPage | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState("")
+type Segment = {
+  chapter: Chapter
+  page: ChapterPage
+}
 
-  async function load(target: Chapter) {
-    setChapter(target)
-    setPage(null)
+export function ReaderView({
+  comic,
+  initialChapter,
+  initialPage = 0,
+}: {
+  comic: Comic
+  initialChapter: Chapter
+  initialPage?: number
+}) {
+  const [segments, setSegments] = useState<Segment[]>([])
+  const [loading, setLoading] = useState(true)
+  const [appending, setAppending] = useState(false)
+  const [error, setError] = useState("")
+  const [showControls, setShowControls] = useState(false)
+  const [current, setCurrent] = useState<{ chapter: Chapter; page: number; total: number }>({
+    chapter: initialChapter,
+    page: initialPage,
+    total: 0,
+  })
+  const appendingRef = useRef(false)
+  const resumedRef = useRef(false)
+
+  async function loadSegment(chapter: Chapter): Promise<Segment> {
+    const page = await loadChapter(chapter)
+    if (page.images.length === 0) {
+      throw new Error(`没解析到正文图片（HTML ${page.htmlLength} 字符）`)
+    }
+    preloadImages(page.images.slice(0, 8))
+    return { chapter: { ...chapter, title: page.title || chapter.title }, page }
+  }
+
+  async function start(chapter: Chapter) {
+    setSegments([])
     setLoading(true)
     setError("")
+    resumedRef.current = false
     try {
-      const result = await loadChapter(target)
-      if (result.images.length === 0) {
-        setError(
-          `没解析到正文图片（HTML ${result.htmlLength} 字符），图片可能是客户端加载的。`
-        )
-      }
-      setPage(result)
-      if (result.images.length > 0) {
-        Library.recordHistory(comic, { ...target, title: result.title || target.title })
-      }
+      const segment = await loadSegment(chapter)
+      setSegments([segment])
+      setCurrent({ chapter: segment.chapter, page: 0, total: segment.page.images.length })
+      Library.recordHistory(comic, segment.chapter, 0)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -34,61 +73,149 @@ export function ReaderView({ comic, initialChapter }: { comic: Comic; initialCha
     }
   }
 
+  async function appendNext() {
+    const last = segments[segments.length - 1]
+    if (!last?.page.next || appendingRef.current) return
+    appendingRef.current = true
+    setAppending(true)
+    try {
+      const segment = await loadSegment(last.page.next)
+      setSegments((prev) =>
+        prev.some((item) => item.chapter.chapterId === segment.chapter.chapterId)
+          ? prev
+          : [...prev, segment]
+      )
+    } catch {
+      // 接章失败不打断当前阅读，章末按钮可手动重试
+    } finally {
+      appendingRef.current = false
+      setAppending(false)
+    }
+  }
+
+  function onImageAppear(segment: Segment, index: number) {
+    setCurrent({
+      chapter: segment.chapter,
+      page: index,
+      total: segment.page.images.length,
+    })
+    Library.recordHistory(comic, segment.chapter, index)
+    const isLastSegment =
+      segments[segments.length - 1]?.chapter.chapterId === segment.chapter.chapterId
+    if (isLastSegment && index >= segment.page.images.length - 3) {
+      appendNext()
+    } else if (index + 6 < segment.page.images.length) {
+      preloadImages(segment.page.images.slice(index + 1, index + 6))
+    }
+  }
+
   useEffect(() => {
-    load(initialChapter)
+    start(initialChapter)
   }, [])
 
+  const firstSegment = segments[0]
+  const lastSegment = segments[segments.length - 1]
+
   return (
-    <ScrollView navigationTitle={page?.title || chapter.title || "阅读"}>
-      <LazyVStack spacing={0} key={chapter.chapterId}>
-        {loading ? (
-          <VStack spacing={12} padding>
-            <ProgressView progressViewStyle="circular" />
-            <Text>加载章节中…</Text>
-          </VStack>
-        ) : null}
+    <ZStack
+      navigationTitle={current.chapter.title || "阅读"}
+      navigationBarTitleDisplayMode="inline"
+    >
+      <ScrollViewReader>
+        {(proxy) => (
+          <ScrollView>
+            <LazyVStack spacing={0} onTapGesture={() => setShowControls((v) => !v)}>
+              {loading ? (
+                <VStack spacing={12} padding>
+                  <ProgressView progressViewStyle="circular" />
+                  <Text>加载章节中…</Text>
+                </VStack>
+              ) : null}
+              {error ? (
+                <VStack spacing={12} padding>
+                  <Text>{error}</Text>
+                  <Button title="重试" action={() => start(initialChapter)} />
+                </VStack>
+              ) : null}
 
-        {error ? (
-          <VStack spacing={12} padding>
-            <Text>{error}</Text>
-            <Button title="重试" action={() => load(chapter)} />
-          </VStack>
-        ) : null}
-
-        {page
-          ? page.images.map((url, i) => (
-              <Image
-                key={`${chapter.chapterId}-${i}`}
-                imageUrl={url}
-                resizable
-                scaleToFit
-                placeholder={
+              {segments.map((segment) => (
+                <VStack key={segment.chapter.chapterId} spacing={0}>
                   <VStack padding>
-                    <Text font="caption">{`第 ${i + 1} 页加载中…`}</Text>
+                    <Text font="headline">{segment.chapter.title}</Text>
                   </VStack>
-                }
-              />
-            ))
-          : null}
+                  {segment.page.images.map((url, index) => (
+                    <Image
+                      key={`${segment.chapter.chapterId}-${index}`}
+                      imageUrl={url}
+                      resizable
+                      scaleToFit
+                      onAppear={() => {
+                        onImageAppear(segment, index)
+                        if (
+                          !resumedRef.current &&
+                          initialPage > 0 &&
+                          segment.chapter.chapterId === initialChapter.chapterId
+                        ) {
+                          resumedRef.current = true
+                          proxy.scrollTo(
+                            `${initialChapter.chapterId}-${initialPage}`,
+                            "top"
+                          )
+                        }
+                      }}
+                      placeholder={
+                        <VStack padding>
+                          <Text font="caption">{`第 ${index + 1} 页加载中…`}</Text>
+                        </VStack>
+                      }
+                    />
+                  ))}
+                </VStack>
+              ))}
 
-        {page ? (
-          <VStack spacing={12} padding>
-            <Text font="caption">{`共 ${page.images.length} 页`}</Text>
-            <HStack spacing={24}>
-              {page.prev ? (
-                <Button title="上一话" action={() => load(page.prev!)} />
-              ) : (
-                <Text font="caption">没有上一话</Text>
-              )}
-              {page.next ? (
-                <Button title="下一话" action={() => load(page.next!)} />
-              ) : (
-                <Text font="caption">没有下一话</Text>
-              )}
-            </HStack>
-          </VStack>
-        ) : null}
-      </LazyVStack>
-    </ScrollView>
+              {lastSegment ? (
+                <VStack spacing={12} padding>
+                  {appending ? (
+                    <HStack spacing={12}>
+                      <ProgressView progressViewStyle="circular" />
+                      <Text>正在接下一章…</Text>
+                    </HStack>
+                  ) : lastSegment.page.next ? (
+                    <Button title="下一章" action={appendNext} />
+                  ) : (
+                    <Text font="caption" foregroundStyle="secondaryLabel">
+                      已经是最新一章了
+                    </Text>
+                  )}
+                </VStack>
+              ) : null}
+            </LazyVStack>
+          </ScrollView>
+        )}
+      </ScrollViewReader>
+
+      {showControls && firstSegment ? (
+        <VStack>
+          <HStack spacing={24} padding>
+            {firstSegment.page.prev ? (
+              <Button
+                title="上一章"
+                action={() => start(firstSegment.page.prev!)}
+              />
+            ) : (
+              <Text font="caption">没有上一章</Text>
+            )}
+            <Text font="caption">
+              {`${current.chapter.title} · ${current.page + 1}/${current.total || "?"}`}
+            </Text>
+            {lastSegment?.page.next ? (
+              <Button title="下一章" action={appendNext} />
+            ) : (
+              <Text font="caption">没有下一章</Text>
+            )}
+          </HStack>
+        </VStack>
+      ) : null}
+    </ZStack>
   )
 }

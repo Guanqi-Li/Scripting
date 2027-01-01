@@ -28,6 +28,8 @@ export function buildListUrl(page: number, params: ListParams): string {
   const parts: string[] = []
   if (params.category) parts.push(`category=${encodeURIComponent(params.category)}`)
   if (params.sort) parts.push(`sort=${encodeURIComponent(params.sort)}`)
+  if (params.weekday) parts.push(`weekday=${encodeURIComponent(params.weekday)}`)
+  if (params.status) parts.push(`status=${encodeURIComponent(params.status)}`)
   if (page > 1) parts.push(`page=${page}`)
   return parts.length ? `${BASE}/comics?${parts.join("&")}` : `${BASE}/comics`
 }
@@ -152,4 +154,23 @@ export async function loadChapter(chapter: Chapter): Promise<ChapterPage> {
     `${BASE}/comics/${chapter.comicId}/chapters/${chapter.chapterId}`
   )
   return parseChapterPage(html, chapter.comicId)
+}
+
+// 预加载图片：提前把后续几页拉进系统缓存，滚动时少等。失败静默忽略。
+export async function preloadImages(urls: string[]): Promise<void> {
+  const queue = [...urls]
+  async function worker() {
+    while (queue.length > 0) {
+      const url = queue.shift()!
+      try {
+        const response = await fetch(url, {
+          headers: { Referer: BASE + "/" },
+        })
+        await response.data()
+      } catch {
+        // 预加载失败不影响阅读
+      }
+    }
+  }
+  await Promise.all([worker(), worker(), worker()])
 }
