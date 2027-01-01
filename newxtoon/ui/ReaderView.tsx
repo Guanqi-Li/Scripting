@@ -137,7 +137,14 @@ export function ReaderView({
   }
 
   function toggleCatalog(open: boolean) {
-    setShowCatalog(open)
+    const runtime = globalThis as any
+    if (runtime.withAnimation && runtime.Animation) {
+      runtime.withAnimation(runtime.Animation.easeInOut(0.28), () =>
+        setShowCatalog(open)
+      )
+    } else {
+      setShowCatalog(open)
+    }
     if (open && catalog.length === 0 && !catalogLoading) {
       setCatalogError("")
       setCatalogLoading(true)
@@ -325,8 +332,8 @@ export function ReaderView({
           </HStack>
         </VStack>
       ) : null}
-      {showCatalog ? (
-        <HStack spacing={0} alignment="top" frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }} background="rgba(0,0,0,0.35)" ignoresSafeArea={{ regions: "container", edges: "all" }}>
+      {(
+        <HStack spacing={0} alignment="top" frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "topLeading" }} background={showCatalog ? "rgba(0,0,0,0.35)" : "rgba(0,0,0,0)"} ignoresSafeArea={{ regions: "container", edges: "all" }} offset={{ x: showCatalog ? 0 : -420, y: 0 }} allowsHitTesting={showCatalog}>
           <VStack alignment="leading" spacing={0} frame={{ width: 300, maxHeight: "infinity", alignment: "topLeading" }} background="systemBackground" shadow={{ color: "rgba(0,0,0,0.25)", radius: 16, x: 4, y: 0 }}>
             <HStack padding={{ horizontal: 16, top: 64, bottom: 12 }} frame={{ maxWidth: "infinity" }}>
               <Text font="headline">目录</Text>
@@ -377,7 +384,7 @@ export function ReaderView({
             <Spacer />
           </VStack>
         </HStack>
-      ) : null}
+      )}
     </ZStack>
   )
 }
