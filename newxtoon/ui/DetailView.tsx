@@ -148,7 +148,7 @@ export function DetailView({ comic }: { comic: Comic }) {
           </Text>
         ) : null}
         {description ? <Text font="caption">{description}</Text> : null}
-        <HStack spacing={24}>
+        <VStack alignment="leading" spacing={10}>
           {lastEntry ? (
             <NavigationLink
               destination={
@@ -175,7 +175,7 @@ export function DetailView({ comic }: { comic: Comic }) {
               <Text>{`最新 ${translateFixed(latestChapter.title)}`}</Text>
             </NavigationLink>
           ) : null}
-        </HStack>
+        </VStack>
         {status ? (
           <Text font="caption" foregroundStyle="secondaryLabel">
             {status}

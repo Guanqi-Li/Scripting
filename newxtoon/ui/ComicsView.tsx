@@ -34,14 +34,12 @@ const WEEKDAYS = [
   { value: "금", label: "周五" },
   { value: "토", label: "周六" },
   { value: "일", label: "周日" },
-  { value: "완결", label: "完结" },
 ]
 
 const STATUSES = [
   { value: "", label: "全部" },
   { value: "연재중", label: "连载中" },
   { value: "완결", label: "完结" },
-  { value: "휴재", label: "休刊" },
 ]
 
 export function ComicsView() {

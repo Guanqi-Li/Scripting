@@ -65,7 +65,7 @@ export function RootShell({
             padding={{ horizontal: 16, bottom: 10 }}
             frame={{ maxWidth: "infinity" }}
           >
-            <Text font={24} fontWeight="bold">
+            <Text font={28} fontWeight="bold">
               {title}
             </Text>
             <Spacer />

@@ -87,7 +87,8 @@ export function parseFilterOptions(html: string): FilterOptions {
   const platforms: { value: string; label: string }[] = []
   const seenGenre = new Set<string>()
   const seenPlatform = new Set<string>()
-  const linkRe = /<a\b[^>]*href="(?:https:\/\/newxtoon5\.com)?\/comics\?(genre|platform)=([^"&]+)"[^>]*>([\s\S]*?)<\/a>/g
+  // 注意分类页的筛选链接是 /comics?category=...&genre=...，genre 不是第一个参数
+  const linkRe = /<a\b[^>]*href="(?:https:\/\/newxtoon5\.com)?\/comics\?(?:[^"]*?(?:&amp;|&))?(genre|platform)=([^"&]+)"[^>]*>([\s\S]*?)<\/a>/g
   let match: RegExpExecArray | null
   while ((match = linkRe.exec(html)) !== null) {
     const [, kind, value, inner] = match

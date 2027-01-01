@@ -9,6 +9,7 @@ import {
   ProgressView,
   ScrollView,
   ScrollViewReader,
+  Spacer,
   Text,
   VStack,
   ZStack,
@@ -121,6 +122,8 @@ export function ReaderView({
     <ZStack
       navigationTitle={translateFixed(current.chapter.title) || "阅读"}
       navigationBarTitleDisplayMode="inline"
+      toolbarVisibility={{ visibility: "hidden", bars: ["tabBar", "bottomBar"] }}
+      background="#000000"
     >
       <ScrollViewReader>
         {(proxy) => (
@@ -197,6 +200,7 @@ export function ReaderView({
 
       {showControls && firstSegment ? (
         <VStack>
+          <Spacer />
           <HStack spacing={24} padding glassEffect>
             {firstSegment.page.prev ? (
               <Button
