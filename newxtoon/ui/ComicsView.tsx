@@ -15,7 +15,7 @@ import {
   useState,
 } from "scripting"
 import { DEFAULT_PARAMS, useComicFeed } from "../app/use-comic-feed"
-import { rootToolbar } from "./chrome"
+import { ROOT_TOP_INSET, RootShell } from "./chrome"
 import { ComicGrid } from "./ComicGrid"
 import { FilterChips } from "./FilterChips"
 
@@ -53,8 +53,9 @@ export function ComicsView() {
   ).length
 
   return (
-    <ScrollView navigationBarTitleDisplayMode="inline" toolbar={rootToolbar("漫画")}>
-      <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: 12, bottom: 24 }}>
+    <RootShell title="漫画">
+    <ScrollView>
+      <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 24 }}>
         <Picker
           title="分类"
           pickerStyle="segmented"
@@ -166,5 +167,6 @@ export function ComicsView() {
         ) : null}
       </VStack>
     </ScrollView>
+    </RootShell>
   )
 }

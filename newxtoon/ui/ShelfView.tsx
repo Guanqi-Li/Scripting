@@ -13,7 +13,7 @@ import {
 import { translateFixed } from "../domain/format"
 import type { Comic, HistoryEntry } from "../domain/types"
 import { Library } from "../services/library"
-import { rootToolbar } from "./chrome"
+import { ROOT_TOP_INSET, RootShell } from "./chrome"
 import { ComicRow } from "./ComicRow"
 import { DetailView } from "./DetailView"
 import { ReaderView } from "./ReaderView"
@@ -28,7 +28,13 @@ export function ShelfView() {
   }
 
   return (
-    <List navigationBarTitleDisplayMode="inline" toolbar={rootToolbar("书架")}>
+    <RootShell title="书架">
+    <List>
+      <Section>
+        <Text font="caption" foregroundStyle="clear" frame={{ height: ROOT_TOP_INSET - 44 }}>
+          {" "}
+        </Text>
+      </Section>
       <Section title="继续阅读">
         {history.length === 0 ? (
           <Text font="caption" foregroundStyle="secondaryLabel">
@@ -91,5 +97,6 @@ export function ShelfView() {
         <Button title="刷新书架" action={refresh} />
       </Section>
     </List>
+    </RootShell>
   )
 }

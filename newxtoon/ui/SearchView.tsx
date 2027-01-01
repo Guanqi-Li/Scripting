@@ -16,7 +16,7 @@ import {
 } from "scripting"
 import { DEFAULT_PARAMS, useComicFeed } from "../app/use-comic-feed"
 import { Library } from "../services/library"
-import { rootToolbar } from "./chrome"
+import { ROOT_TOP_INSET, RootShell } from "./chrome"
 import { ComicGrid } from "./ComicGrid"
 
 const RECOMMENDED_GENRES = ["로맨스", "판타지", "액션", "드라마", "무협"]
@@ -49,8 +49,9 @@ export function SearchView() {
   }
 
   return (
-    <ScrollView navigationBarTitleDisplayMode="inline" toolbar={rootToolbar("搜索")}>
-      <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: 12, bottom: 24 }}>
+    <RootShell title="搜索">
+    <ScrollView>
+      <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 24 }}>
         <HStack
           spacing={8}
           padding={{ horizontal: 12, vertical: 10 }}
@@ -157,5 +158,6 @@ export function SearchView() {
         ) : null}
       </VStack>
     </ScrollView>
+    </RootShell>
   )
 }
