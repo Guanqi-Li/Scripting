@@ -120,7 +120,6 @@ export function DetailView({ comic }: { comic: Comic }) {
     <ZStack
       alignment="topLeading"
       frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
-      ignoresSafeArea={{ regions: "container", edges: "top" }}
     >
     <ScrollView
       navigationTitle={comic.title}

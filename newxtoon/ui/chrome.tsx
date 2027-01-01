@@ -21,13 +21,14 @@ const BAR_HEIGHT = 104
 export function TopGradient({ height = BAR_HEIGHT }: { height?: number }) {
   const dark = useColorScheme() === "dark"
   const base = dark ? "0,0,0" : "255,255,255"
-  const maskGradient = Array.from({ length: 25 }, (_, i) => ({
-    color: `rgba(255,255,255,${(1 - i / 24).toFixed(3)})`,
-    location: i / 24,
-  }))
+  const maskColors = Array.from({ length: 25 }, (_, i) => {
+    const x = i / 24
+    return `rgba(255,255,255,${(1 - x * x * (3 - 2 * x)).toFixed(3)})`
+  })
   const gradient = Array.from({ length: 25 }, (_, i) => {
     const t = i / 24
-    const alpha = t < 0.62 ? 0.88 : 0.88 * (1 - (t - 0.62) / 0.38)
+    const x = Math.min(1, Math.max(0, (t - 0.3) / 0.7))
+    const alpha = 0.95 * (1 - x * x * (3 - 2 * x))
     return { color: `rgba(${base},${alpha.toFixed(3)})`, location: t }
   })
   return (
@@ -44,9 +45,9 @@ export function TopGradient({ height = BAR_HEIGHT }: { height?: number }) {
           <Rectangle
             frame={{ maxWidth: "infinity", height }}
             fill={{
-              gradient: maskGradient,
-              startPoint: { x: 0.5, y: 0 },
-              endPoint: { x: 0.5, y: 1 },
+              colors: maskColors,
+              startPoint: "top",
+              endPoint: "bottom",
             }}
           />
         }
@@ -78,13 +79,14 @@ export function RootShell({
   const base = dark ? "0,0,0" : "255,255,255"
   // 像 Muse 顶栏那样：毛玻璃模糊 + 底色，越往下越淡、栏底全透明。
   // 遮罩逐像素均匀递增透明度；底色上段保持浓度、末段逐像素淡出。
-  const maskGradient = Array.from({ length: 25 }, (_, i) => ({
-    color: `rgba(255,255,255,${(1 - i / 24).toFixed(3)})`,
-    location: i / 24,
-  }))
+  const maskColors = Array.from({ length: 25 }, (_, i) => {
+    const x = i / 24
+    return `rgba(255,255,255,${(1 - x * x * (3 - 2 * x)).toFixed(3)})`
+  })
   const gradient = Array.from({ length: 25 }, (_, i) => {
     const t = i / 24
-    const alpha = t < 0.62 ? 0.88 : 0.88 * (1 - (t - 0.62) / 0.38)
+    const x = Math.min(1, Math.max(0, (t - 0.3) / 0.7))
+    const alpha = 0.95 * (1 - x * x * (3 - 2 * x))
     return { color: `rgba(${base},${alpha.toFixed(3)})`, location: t }
   })
   return (
@@ -108,9 +110,9 @@ export function RootShell({
             <Rectangle
               frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}
               fill={{
-                gradient: maskGradient,
-                startPoint: { x: 0.5, y: 0 },
-                endPoint: { x: 0.5, y: 1 },
+                colors: maskColors,
+                startPoint: "top",
+                endPoint: "bottom",
               }}
             />
           }

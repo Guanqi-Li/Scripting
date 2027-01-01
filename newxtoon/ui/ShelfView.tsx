@@ -53,7 +53,7 @@ export function ShelfView() {
     <RootShell
       title="书架"
       trailing={
-        <HStack spacing={2}>
+        <HStack spacing={2} padding={{ horizontal: 4, vertical: 2 }} glassEffect>
           <Button buttonStyle="plain" accessibilityLabel="刷新书架" action={refresh}>
             <Image
               systemName="arrow.clockwise"
