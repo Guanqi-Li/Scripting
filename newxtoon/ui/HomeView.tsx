@@ -52,7 +52,7 @@ export function HomeView() {
         onChanged: (presented: boolean) => {
           if (!presented) setSelected(null)
         },
-        content: selected ? <DetailView comic={selected} /> : <VStack />,
+        content: selected ? <DetailView key={selected.id} comic={selected} /> : <VStack />,
       }}
     >
       <VStack alignment="leading" spacing={16} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 96 }}>

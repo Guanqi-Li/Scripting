@@ -45,9 +45,12 @@ export function RootShell({
           frame={{ maxWidth: "infinity", height: BAR_HEIGHT }}
           fill={{
             gradient: [
-              { color: `rgba(${base},0.97)`, location: 0 },
-              { color: `rgba(${base},0.92)`, location: 0.72 },
-              { color: `rgba(${base},0.35)`, location: 0.97 },
+              { color: `rgba(${base},0.98)`, location: 0 },
+              { color: `rgba(${base},0.96)`, location: 0.45 },
+              { color: `rgba(${base},0.90)`, location: 0.68 },
+              { color: `rgba(${base},0.76)`, location: 0.82 },
+              { color: `rgba(${base},0.52)`, location: 0.92 },
+              { color: `rgba(${base},0.24)`, location: 0.98 },
               { color: `rgba(${base},0)`, location: 1 },
             ],
             startPoint: { x: 0.5, y: 0 },

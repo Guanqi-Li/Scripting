@@ -139,7 +139,7 @@ export function ComicGrid({
         onChanged: (presented: boolean) => {
           if (!presented) setSelected(null)
         },
-        content: selected ? <DetailView comic={selected} /> : <VStack />,
+        content: selected ? <DetailView key={selected.id} comic={selected} /> : <VStack />,
       }}
     >
       {comics.map((comic, index) => (

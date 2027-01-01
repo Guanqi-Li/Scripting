@@ -13,7 +13,7 @@ import {
 import { translateFixed } from "../domain/format"
 import type { Comic, HistoryEntry } from "../domain/types"
 import { Library } from "../services/library"
-import { ROOT_TOP_INSET, RootShell } from "./chrome"
+import { RootShell } from "./chrome"
 import { ComicRow } from "./ComicRow"
 import { DetailView } from "./DetailView"
 import { ReaderView } from "./ReaderView"
@@ -29,7 +29,7 @@ export function ShelfView() {
 
   return (
     <RootShell title="书架">
-    <List contentMargins={{ top: ROOT_TOP_INSET, bottom: 96 }}>
+    <List contentMargins={{ top: 4, bottom: 96 }}>
       <Section title="继续阅读">
         {history.length === 0 ? (
           <Text font="caption" foregroundStyle="secondaryLabel">

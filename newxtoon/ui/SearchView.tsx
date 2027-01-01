@@ -34,7 +34,16 @@ export function SearchView() {
   const [recent, setRecent] = useState<string[]>(() => Library.recentSearches())
   const searching = feed.params.query.trim().length > 0
 
+  function hideKeyboard() {
+    try {
+      ;(globalThis as any).Keyboard?.hide()
+    } catch {
+      // 收键盘失败不影响搜索
+    }
+  }
+
   function search(word: string) {
+    hideKeyboard()
     const query = word.trim()
     if (!query) return
     setKeyword(query)
@@ -50,7 +59,7 @@ export function SearchView() {
 
   return (
     <RootShell title="搜索">
-    <ScrollView>
+    <ScrollView scrollDismissesKeyboard="interactively">
       <VStack alignment="leading" spacing={14} padding={{ horizontal: 16, top: ROOT_TOP_INSET, bottom: 96 }}>
         <HStack
           spacing={8}
@@ -66,6 +75,7 @@ export function SearchView() {
             value={keyword}
             onChanged={setKeyword}
             onSubmit={() => search(keyword)}
+            onBlur={hideKeyboard}
             submitLabel="search"
             autocorrectionDisabled
             frame={{ maxWidth: "infinity" }}
