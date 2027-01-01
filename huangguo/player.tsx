@@ -6,16 +6,14 @@
 
 import {
   AVPlayerView, Button, GeometryReader, HStack, Image, Menu,
-  Spacer, Text, VStack, ZStack, useObservable,
+  Rectangle, Spacer, Text, VStack, ZStack, useObservable,
 } from "scripting"
 import type { PlayerSessionContract } from "./domain/player"
 import { AirPlayPanel } from "./ui/components/player/AirPlayPanel"
 import { CenterOverlay } from "./ui/components/player/CenterOverlay"
 import { EpisodeSheet } from "./ui/components/player/EpisodeSheet"
 import { GestureLayer } from "./ui/components/player/GestureLayer"
-import {
-  CenterIconButton, PlayerIconButton,
-} from "./ui/components/player/PlayerButtons"
+import { CenterIconButton } from "./ui/components/player/PlayerButtons"
 import { ProgressRow } from "./ui/components/player/ProgressRow"
 import { animate } from "./ui/animation"
 import { Pressable } from "./ui/components/Pressable"
@@ -94,34 +92,53 @@ export function FullscreenPlayerView({ session, onDismiss }: {
     {session.controls
       ? <VStack spacing={0}
           frame={{ maxWidth: "infinity", maxHeight: "infinity" }}>
-          <HStack spacing={4} padding={{ leading: topLeading, trailing: topTrailing, top: topPadding, bottom: 8 }}
-              frame={{ maxWidth: "infinity", alignment: "leading" }}>
-            <PlayerIconButton icon="xmark" size={20} hitSize={64}
-              action={onDismiss} />
-            <Spacer />
-            <VStack spacing={2} alignment="center">
-              <Text font="headline" foregroundStyle="white" lineLimit={1}
-                shadow={{ color: "rgba(0,0,0,0.85)", radius: 4, x: 0, y: 1 }}>
-                {session.title}
-              </Text>
-              {episode
-                ? <Text font="caption" foregroundStyle="rgba(255,255,255,0.75)"
-                    shadow={{ color: "rgba(0,0,0,0.85)", radius: 4, x: 0, y: 1 }}>
-                    {"第" + episode.no + "集"}
-                  </Text>
-                : null}
-            </VStack>
-            <Spacer />
-            <Button buttonStyle="plain" action={() => session.refetch()}>
-              <HStack spacing={4} padding={{ horizontal: 14, vertical: 8 }}
-                  background="rgba(255,255,255,0.16)" clipShape="capsule"
-                  contentShape="capsule">
-                <Image systemName="arrow.counterclockwise" font={16}
-                  foregroundStyle="white" />
-                <Text font="subheadline" foregroundStyle="white">重新加载</Text>
-              </HStack>
-            </Button>
-          </HStack>
+          {/* 顶部栏照禁漫天堂的玻璃顶栏：黑色渐变淡出打底，
+              关闭/标题/重新加载都是液态玻璃胶囊。 */}
+          <ZStack alignment="top"
+              frame={{ maxWidth: "infinity" }}>
+            <Rectangle frame={{ maxWidth: "infinity", height: topPadding + 96 }}
+              fill={{
+                gradient: [
+                  { color: "rgba(0,0,0,0.55)", location: 0 },
+                  { color: "rgba(0,0,0,0.28)", location: 0.6 },
+                  { color: "rgba(0,0,0,0)", location: 1 },
+                ],
+                startPoint: { x: 0.5, y: 0 },
+                endPoint: { x: 0.5, y: 1 },
+              }} />
+            <HStack spacing={4} padding={{ leading: topLeading, trailing: topTrailing, top: topPadding, bottom: 8 }}
+                frame={{ maxWidth: "infinity", alignment: "leading" }}>
+              <Button buttonStyle="plain" action={onDismiss}>
+                <Image systemName="xmark" font={17} foregroundStyle="white"
+                  frame={{ width: 44, height: 44 }}
+                  glassEffect={{ type: "circle" }}
+                  contentShape="circle" />
+              </Button>
+              <Spacer />
+              <VStack spacing={2} alignment="center"
+                  padding={{ horizontal: 18, vertical: 7 }}
+                  glassEffect={{ type: "capsule" }}>
+                <Text font="headline" foregroundStyle="white" lineLimit={1}>
+                  {session.title}
+                </Text>
+                {episode
+                  ? <Text font="caption" foregroundStyle="rgba(255,255,255,0.75)">
+                      {"第" + episode.no + "集"}
+                    </Text>
+                  : null}
+              </VStack>
+              <Spacer />
+              <Button buttonStyle="plain" action={() => session.refetch()}>
+                <HStack spacing={4} padding={{ horizontal: 14, vertical: 11 }}
+                    glassEffect={{ type: "capsule" }}
+                    contentShape="capsule">
+                  <Image systemName="arrow.counterclockwise" font={16}
+                    foregroundStyle="white" />
+                  <Text font="subheadline" foregroundStyle="white">重新加载</Text>
+                </HStack>
+              </Button>
+            </HStack>
+          </ZStack>
           <Spacer />
           {session.phase === "ready"
             ? <HStack spacing={36}
